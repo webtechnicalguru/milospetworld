@@ -298,6 +298,15 @@ export const GUIDE_CONTEXT: Record<
       { slug: "at-home-dental-care-for-dogs", title: "At-Home Dental Care for Dogs: Complete Guide", type: "journal" },
     ],
   },
+  "dog-coat-care-between-grooming-sessions": {
+    categorySlug: "grooming",
+    categoryName: "Grooming & Hygiene",
+    related: [
+      { slug: "essential-dog-grooming-tools-for-home-use", title: "Essential Dog Grooming Tools for Home Use" },
+      { slug: "grooming-tools-for-long-haired-dogs", title: "Grooming Tools for Long-Haired Dogs" },
+      { slug: "best-dog-grooming-tools-compared", title: "Best Dog Grooming Tools Compared", type: "compare" },
+    ],
+  },
   "at-home-dental-care-for-dogs": {
     categorySlug: "grooming",
     categoryName: "Grooming & Hygiene",
