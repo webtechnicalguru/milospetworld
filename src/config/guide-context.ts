@@ -466,6 +466,15 @@ export const GUIDE_CONTEXT: Record<
       { slug: "online-dog-training-programs-compared", title: "Online Dog Training Programs Compared", type: "compare" },
     ],
   },
+  "separation-anxiety-vs-boredom": {
+    categorySlug: "training",
+    categoryName: "Training",
+    related: [
+      { slug: "separation-anxiety-in-dogs", title: "Separation Anxiety in Dogs: Signs & Help" },
+      { slug: "how-to-keep-your-dog-mentally-stimulated", title: "How to Keep Your Dog Mentally Stimulated" },
+      { slug: "online-dog-training-programs-compared", title: "Online Dog Training Programs Compared", type: "compare" },
+    ],
+  },
 
   // ---- Comparisons (money pages) ----
   "best-fetch-toys-compared": {

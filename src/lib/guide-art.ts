@@ -47,6 +47,7 @@ const illustratedGuides = new Set([
   "senior-dog-care-basics",
   "senior-dog-cognitive-decline-signs",
   "separation-anxiety-in-dogs",
+  "separation-anxiety-vs-boredom",
   "signs-your-dog-is-in-pain",
   "winter-walk-safety-for-dogs",
   "your-dogs-first-vet-visit-what-to-expect",
