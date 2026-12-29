@@ -72,6 +72,15 @@ export const GUIDE_CONTEXT: Record<
       { slug: "best-dog-enrichment-products", title: "Best Dog Enrichment Products: Beyond Basic Toys" },
     ],
   },
+  "dog-enrichment-on-a-budget": {
+    categorySlug: "toys-enrichment",
+    categoryName: "Toys & Enrichment",
+    related: [
+      { slug: "best-dog-puzzle-toys-for-mental-stimulation", title: "Best Dog Puzzle Toys for Mental Stimulation" },
+      { slug: "best-puzzle-toys-for-dogs-compared", title: "Best Puzzle Toys for Dogs Compared", type: "compare" },
+      { slug: "how-to-keep-your-dog-mentally-stimulated", title: "How to Keep Your Dog Mentally Stimulated" },
+    ],
+  },
 
   // ---- Harness & walking cluster ----
   "best-harnesses-for-large-dogs": {
