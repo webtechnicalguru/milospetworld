@@ -49,13 +49,17 @@ function cheapestFreight(options: CjFreightOption[]): {
   aging?: string;
 } | null {
   const valid = options
-    .map((option) => ({
-      logisticName: option.logisticName ?? option.logisticsName ?? "",
-      price: asNumber(option.logisticPrice ?? option.totalPostageFee),
-      aging: option.logisticAging ?? option.aging,
-      error: option.error,
-    }))
-    .filter((option) => option.logisticName && option.price > 0 && !option.error)
+    .map((option) => {
+      const rawPrice = option.logisticPrice ?? option.totalPostageFee;
+      return {
+        logisticName: option.logisticName ?? option.logisticsName ?? "",
+        price: asNumber(rawPrice),
+        hasPrice: rawPrice !== undefined && rawPrice !== null && rawPrice !== "",
+        aging: option.logisticAging ?? option.aging,
+        error: option.error,
+      };
+    })
+    .filter((option) => option.logisticName && option.hasPrice && option.price >= 0 && !option.error)
     .sort((a, b) => a.price - b.price);
   return valid[0] ?? null;
 }
