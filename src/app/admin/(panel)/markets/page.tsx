@@ -50,7 +50,7 @@ export default async function AdminMarketsPage() {
               <Td className="text-xs">{m.locale}</Td>
               <Td>{offerCounts.get(m.id) ?? 0}</Td>
               <Td>{programCounts.get(m.id) ?? 0}</Td>
-              <Td><StatusBadge status={m.is_active ? "active" : "archived"} /></Td>
+              <Td><StatusBadge status={m.is_active ? "active" : "inactive"} /></Td>
             </tr>
           ))}
         </DataTable>
