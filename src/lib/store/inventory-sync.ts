@@ -34,12 +34,14 @@ async function mapLimit<T, R>(
   return results;
 }
 
+const HIGH_PRICE_OUT_OF_STOCK_CENTS = 10000;
+
 export async function syncCjInventory(db: StoreDb = createStoreServiceClient()) {
   if (!isCjConfigured()) return { ok: false as const, error: "CJ_API_KEY not configured" };
 
   const [{ data: products, error: productError }, { data: variants, error: variantError }] = await Promise.all([
     db.from("store_products").select("id,cj_pid").eq("status", "active").limit(1000),
-    db.from("store_variants").select("id,product_id,cj_vid,stock").limit(2000),
+    db.from("store_variants").select("id,product_id,cj_vid,stock,price_cents").limit(2000),
   ]);
   if (productError || variantError) {
     return { ok: false as const, error: productError?.message ?? variantError?.message };
@@ -81,7 +83,9 @@ export async function syncCjInventory(db: StoreDb = createStoreServiceClient()) 
   const updates = new Map<string, number>();
   for (const variant of variants ?? []) {
     const vid = String(variant.cj_vid);
-    const nextStock = stockByVid.has(vid) ? stockByVid.get(vid)! : missingVids.has(vid) ? 0 : null;
+    const highPriceBlocked = Number(variant.price_cents ?? 0) >= HIGH_PRICE_OUT_OF_STOCK_CENTS;
+    const supplierStock = stockByVid.has(vid) ? stockByVid.get(vid)! : missingVids.has(vid) ? 0 : null;
+    const nextStock = highPriceBlocked ? 0 : supplierStock;
     if (nextStock !== null && nextStock !== variant.stock) updates.set(String(variant.id), nextStock);
   }
 
@@ -107,6 +111,7 @@ export async function syncCjInventory(db: StoreDb = createStoreServiceClient()) 
     updated,
     zeroStockUpdates: rows.filter((row) => row.stock <= 0).length,
     missingVariants: missingVids.size,
+    highPriceBlocked: (variants ?? []).filter((variant) => Number(variant.price_cents ?? 0) >= HIGH_PRICE_OUT_OF_STOCK_CENTS).length,
     apiErrors: errors.length,
     updateErrors: updateErrors.length,
   };
