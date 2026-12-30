@@ -15,7 +15,7 @@ export function StoreSearch() {
       onSubmit={(e) => {
         e.preventDefault();
         const query = q.trim();
-        router.push(query ? `/store?q=${encodeURIComponent(query)}` : "/store");
+        router.push(query ? `/store/search?q=${encodeURIComponent(query)}` : "/store");
       }}
     >
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

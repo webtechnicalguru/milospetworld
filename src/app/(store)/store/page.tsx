@@ -19,7 +19,6 @@ import {
   Bone,
   Footprints,
   Cpu,
-  SearchX,
 } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -30,8 +29,6 @@ export const metadata: Metadata = {
 };
 
 export const revalidate = 3600;
-
-type SearchParams = Promise<{ category?: string; q?: string }>;
 
 const TRUST = [
   { icon: Truck, title: "Fast shipping", text: "7–12 days worldwide" },
@@ -49,21 +46,11 @@ const CATEGORY_ICONS: Record<string, typeof Cpu> = {
   tech: Cpu,
 };
 
-export default async function ShopPage({
-  searchParams,
-}: {
-  searchParams: SearchParams;
-}) {
-  const { category, q } = await searchParams;
-  const query = q?.trim() || undefined;
-  const browsing = Boolean(query || category);
+export default async function ShopPage() {
   const [categories, allProducts] = await Promise.all([
     listStoreCategories(),
-    browsing
-      ? listStoreProducts({ category, q: query, limit: 200 })
-      : listStoreProducts({ limit: 500 }),
+    listStoreProducts({ limit: 500 }),
   ]);
-  const searching = Boolean(query);
 
   // Group the full catalog into per-category sections for the homepage.
   const PER_CATEGORY = 8;
@@ -77,14 +64,12 @@ export default async function ShopPage({
     }))
     .filter((s) => s.products.length > 0);
   const leftovers = allProducts.filter((p) => !knownSlugs.has(p.category_slug));
-  if (!browsing && leftovers.length > 0) {
+  if (leftovers.length > 0) {
     categorySections.push({
       category: { slug: "more", name: "More products", count: leftovers.length },
       products: leftovers.slice(0, PER_CATEGORY),
     });
   }
-
-  const activeCategoryName = categories.find((c) => c.slug === category)?.name;
 
   return (
     <>
@@ -140,7 +125,7 @@ export default async function ShopPage({
       </div>
 
       {/* Category tiles */}
-      {!searching && !category && categories.length > 0 && (
+      {categories.length > 0 && (
         <Section className="pb-4">
           <Container>
             <Heading level={2} variant="section" className="mb-6">
@@ -172,70 +157,39 @@ export default async function ShopPage({
         </Section>
       )}
 
-      <Section id="products" className={searching || category ? "pt-8" : ""}>
+      <Section id="products">
         <Container>
-          {!browsing && <RecentlyViewed />}
+          <RecentlyViewed />
 
-          {browsing ? (
-            <>
-              <div className="mb-6">
-                <Heading level={2} variant="section">
-                  {query
-                    ? `Results for "${query}"`
-                    : `Shop ${activeCategoryName ?? category?.replace(/-/g, " ") ?? "all products"}`}
-                </Heading>
-              </div>
-              {allProducts.length === 0 ? (
-                <div className="rounded-[var(--radius-card)] border border-dashed border-border bg-white p-10 text-center">
-                  <SearchX className="mx-auto h-8 w-8 text-muted-foreground/50" />
-                  <p className="mt-3 font-semibold text-charcoal">
-                    {query ? `No products match "${query}"` : "No products here yet"}
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {query
-                      ? "Try a different search — or browse a category above."
-                      : "Check back soon — new products drop regularly."}
-                  </p>
+          <div className="space-y-14">
+            {categorySections.map(({ category: c, products: items }) => (
+              <section key={c.slug}>
+                <div className="mb-5 flex items-end justify-between gap-4">
+                  <div>
+                    <Heading level={2} variant="section" className="capitalize">
+                      {c.name}
+                    </Heading>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {items.length} product{items.length === 1 ? "" : "s"}
+                    </p>
+                  </div>
+                  {c.slug !== "more" && (
+                    <Link
+                      href={`/store/category/${c.slug}`}
+                      className="shrink-0 text-sm font-semibold text-primary hover:underline"
+                    >
+                      View all →
+                    </Link>
+                  )}
                 </div>
-              ) : (
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-                  {allProducts.map((p) => (
+                  {items.map((p) => (
                     <StoreProductCard key={p.id} product={p} />
                   ))}
                 </div>
-              )}
-            </>
-          ) : (
-            <div className="space-y-14">
-              {categorySections.map(({ category: c, products: items }) => (
-                <section key={c.slug}>
-                  <div className="mb-5 flex items-end justify-between gap-4">
-                    <div>
-                      <Heading level={2} variant="section" className="capitalize">
-                        {c.name}
-                      </Heading>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {items.length} product{items.length === 1 ? "" : "s"}
-                      </p>
-                    </div>
-                    {c.slug !== "more" && (
-                      <Link
-                        href={`/store/category/${c.slug}`}
-                        className="shrink-0 text-sm font-semibold text-primary hover:underline"
-                      >
-                        View all →
-                      </Link>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-                    {items.map((p) => (
-                      <StoreProductCard key={p.id} product={p} />
-                    ))}
-                  </div>
-                </section>
-              ))}
-            </div>
-          )}
+              </section>
+            ))}
+          </div>
         </Container>
       </Section>
 

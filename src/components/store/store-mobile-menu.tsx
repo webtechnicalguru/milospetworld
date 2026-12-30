@@ -41,7 +41,7 @@ export function StoreMobileMenu({
     e.preventDefault();
     const query = q.trim();
     close();
-    router.push(query ? `/store?q=${encodeURIComponent(query)}` : "/store");
+    router.push(query ? `/store/search?q=${encodeURIComponent(query)}` : "/store");
   }
 
   return (

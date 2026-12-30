@@ -12,6 +12,7 @@ const STORE_PATHS = new Set([
   "/track",
   "/contact",
   "/shipping-returns",
+  "/search",
 ]);
 const STORE_PREFIXES = ["/product/", "/category/"];
 
@@ -52,6 +53,18 @@ export async function proxy(request: NextRequest) {
       pathname === "/feed.xml"
     ) {
       return NextResponse.next();
+    }
+
+    // Legacy search/filter URLs (?q= / ?category= on the storefront home)
+    // live on the dedicated dynamic search page now — keeping the homepage
+    // free of searchParams lets it serve as a static ISR page.
+    if (
+      (pathname === "/" || pathname === "/store") &&
+      (request.nextUrl.searchParams.has("q") || request.nextUrl.searchParams.has("category"))
+    ) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/search";
+      return NextResponse.redirect(url, 308);
     }
 
     // Internal /store/* links stay on the shop subdomain untouched.
