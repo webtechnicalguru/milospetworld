@@ -64,7 +64,9 @@ export default async function AdminAffiliatesPage() {
   const offers = offersRes.data ?? [];
   const activeProducts = productsRes.data ?? [];
   const linkedProductIds = new Set(
-    offers.filter((o) => o.affiliate_url).map((o) => o.product_id),
+    offers
+      .filter((o) => o.offer_status === "active" && o.is_affiliate_eligible && o.affiliate_url)
+      .map((o) => o.product_id),
   );
   const missingLinks = activeProducts.filter((p) => !linkedProductIds.has(p.id));
 
@@ -133,17 +135,21 @@ export default async function AdminAffiliatesPage() {
                 <Td>
                   {o.affiliate_url ? (
                     <span className="flex items-center gap-1.5">
-                      {o.is_affiliate_eligible ? (
+                      {o.offer_status === "active" && o.is_affiliate_eligible ? (
                         <Badge variant="soft">tracked</Badge>
-                      ) : (
+                      ) : o.offer_status === "active" ? (
                         <Badge variant="outline">direct</Badge>
+                      ) : (
+                        <Badge variant="outline">inactive affiliate</Badge>
                       )}
                       <span className="max-w-40 truncate font-mono text-xs text-charcoal/60" title={o.affiliate_url}>
                         {(() => { try { return new URL(o.affiliate_url).hostname; } catch { return "invalid URL"; } })()}
                       </span>
                     </span>
-                  ) : (
+                  ) : o.offer_status === "draft" ? (
                     <span className="text-xs font-semibold text-amber-700">missing</span>
+                  ) : (
+                    <span className="text-xs font-semibold text-charcoal/50">inactive affiliate</span>
                   )}
                 </Td>
                 <Td className="text-xs">{o.last_verified_at ? new Date(o.last_verified_at).toLocaleDateString() : "—"}</Td>
@@ -179,8 +185,8 @@ export default async function AdminAffiliatesPage() {
 
       {missingLinks.length > 0 && (
         <AdminSection
-          title={`Published products missing affiliate links (${missingLinks.length})`}
-          description="These live products have no offer with an affiliate URL — they show honest 'no deal' states publicly. Add URLs via CSV import or the product editor."
+          title={`Active products missing tracked affiliate links (${missingLinks.length})`}
+          description="These live products have no active, eligible offer with an affiliate URL — they show honest 'no deal' states publicly. Add verified URLs via CSV import or the product editor."
         >
           <DataTable head={["Product", "Slug", "Actions"]} empty="All published products have affiliate links.">
             {missingLinks.map((p) => (

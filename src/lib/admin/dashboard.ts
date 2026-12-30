@@ -44,7 +44,7 @@ export interface DashboardMetrics {
   approvedAffiliatePrograms: MetricResult;
   /** Offers currently active (offer_status = 'active'). */
   activeOffers: MetricResult;
-  /** Published products with no offer carrying an affiliate URL. */
+  /** Active products with no active, eligible offer carrying an affiliate URL. */
   missingAffiliateLinks: MetricResult;
   /** Affiliate outbound clicks in the last 7 days. */
   recentClicks7d: MetricResult;
@@ -187,7 +187,10 @@ export async function getDashboardMetrics(
     try {
       const [{ data: activeProducts }, { data: linkedOffers }] = await Promise.all([
         db.from("products").select("id").eq("lifecycle_status", "active"),
-        db.from("product_offers").select("product_id").not("affiliate_url", "is", null),
+        db.from("product_offers").select("product_id")
+          .eq("offer_status", "active")
+          .eq("is_affiliate_eligible", true)
+          .not("affiliate_url", "is", null),
       ]);
       const linked = new Set((linkedOffers ?? []).map((o) => o.product_id));
       metrics.missingAffiliateLinks = {
