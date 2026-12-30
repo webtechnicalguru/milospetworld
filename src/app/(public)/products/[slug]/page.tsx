@@ -36,7 +36,7 @@ import { ProductArtwork } from "@/components/products/product-artwork";
 import { ProductGallery } from "@/components/products/product-gallery";
 
 type Params = Promise<{ slug: string }>;
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
   return [];

@@ -14,7 +14,7 @@ import { GUIDE_CONTEXT } from "@/config/guide-context";
 import { KeepExploring } from "@/components/content/keep-exploring";
 import { ContentSidebar } from "@/components/content/content-sidebar";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
   return [];

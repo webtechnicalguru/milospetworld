@@ -28,7 +28,16 @@ import {
   Sparkles,
 } from "lucide-react";
 
-export const revalidate = 300;
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  try {
+    const products = await listStoreProducts({ limit: 200 });
+    return products.map((product) => ({ slug: product.slug })).filter((product) => Boolean(product.slug));
+  } catch {
+    return [];
+  }
+}
 
 type Params = Promise<{ slug: string }>;
 

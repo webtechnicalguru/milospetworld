@@ -23,7 +23,7 @@ import { ProductGrid } from "@/components/products/product-grid";
 import { CategoryTile } from "@/components/products/category-card";
 import { AlertTriangle, ClipboardCheck, Lightbulb, ShieldCheck } from "lucide-react";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export function generateStaticParams() {
   return dogCategories.map((c) => ({ category: c.slug }));

@@ -7,7 +7,16 @@ import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { StoreProductCard } from "@/components/store/product-card";
 import { listStoreProducts, listStoreCategories } from "@/lib/store/catalogue";
 
-export const revalidate = 300;
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  try {
+    const categories = await listStoreCategories();
+    return categories.map((category) => ({ slug: category.slug })).filter((category) => Boolean(category.slug));
+  } catch {
+    return [];
+  }
+}
 
 type Params = Promise<{ slug: string }>;
 

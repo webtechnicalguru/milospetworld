@@ -22,7 +22,7 @@ import { pageMetadata, absoluteUrl } from "@/lib/seo";
 import { isSupabaseConfigured } from "@/lib/env";
 import { PackageSearch } from "lucide-react";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 const BASE_METADATA: Metadata = pageMetadata({
   title: "Product Catalogue",

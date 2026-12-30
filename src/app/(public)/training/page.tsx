@@ -23,7 +23,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/training",
 });
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export default async function TrainingPage() {
   const parsed = parseCatalogueQuery({ category: "training", type: "digital", per_page: "48" });

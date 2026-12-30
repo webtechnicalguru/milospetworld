@@ -23,7 +23,7 @@ import {
 import { PhotoCredits } from "@/components/home/photo-credits";
 import { getHomeArticles, getHomeComparisons, getHomeGuides, getHomePicks } from "@/lib/db/home";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export const metadata: Metadata = pageMetadata({
   // matches the hero H1 — title/H1 keyword alignment (audit fix)

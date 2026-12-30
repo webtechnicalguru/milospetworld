@@ -26,7 +26,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export const metadata: Metadata = pageMetadata({
   title: "Dog Product Categories",

@@ -12,12 +12,24 @@ import { ProductGrid } from "@/components/products/product-grid";
 import { FilteredPagination } from "@/components/products/filtered-pagination";
 import { createPublicDbClient } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/env";
-import { getBrandBySlug, listBrandProducts } from "@/lib/db/catalogue";
+import { getBrandBySlug, listBrandProducts, listBrands } from "@/lib/db/catalogue";
 import { absoluteUrl, breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import { amazonBrandUrl } from "@/config/amazon-stores";
 import { ExternalLink } from "lucide-react";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  if (!isSupabaseConfigured()) return [];
+  const db = await createPublicDbClient();
+  if (!db) return [];
+  try {
+    const brands = await listBrands(db, { perPage: 60 });
+    return brands.items.map((brand) => ({ slug: brand.slug })).filter((brand) => Boolean(brand.slug));
+  } catch {
+    return [];
+  }
+}
 
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;

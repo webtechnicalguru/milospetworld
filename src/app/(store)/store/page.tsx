@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     "Curated dog products shipped fast from Milo's Pet World — tested picks for happy, healthy pups.",
 };
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 type SearchParams = Promise<{ category?: string; q?: string }>;
 

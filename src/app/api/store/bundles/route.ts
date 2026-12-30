@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createStoreAnonClient } from "@/lib/store/db";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 /**
  * GET /api/store/bundles — active bundle pairs for cart discount previews.

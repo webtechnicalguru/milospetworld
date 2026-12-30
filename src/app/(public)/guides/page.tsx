@@ -15,7 +15,7 @@ import type { ArticleCardData } from "@/components/content/article-card";
 import { pageMetadata } from "@/lib/seo";
 import { guideCover } from "@/lib/guide-art";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   if ((await listGuides()).length === 0) return comingSoonMetadata;

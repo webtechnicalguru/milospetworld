@@ -9,7 +9,7 @@ import { LEAD_MAGNETS } from "@/config/lead-magnets";
 
 // Re-render on a schedule so newly published products/content enter the
 // sitemap without a redeploy (publication happens between deploys).
-export const revalidate = 300;
+export const revalidate = 3600;
 
 const staticRoutes = [
   "",

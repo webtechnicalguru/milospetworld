@@ -21,7 +21,7 @@ import { needPageContent } from "@/config/need-pages";
 import { absoluteUrl, breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import { ArrowRight, Lightbulb } from "lucide-react";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
   return [];

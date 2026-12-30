@@ -27,7 +27,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/compare",
 });
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 function ComparisonCard({ c }: { c: PublicComparison }) {
   return (

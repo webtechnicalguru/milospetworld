@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: { default: "Milo's Pet World Store", template: "%s | Milo's Pet World Store" },
 };
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export default async function StoreLayout({
   children,

@@ -12,7 +12,7 @@ import { winningOfferForMarket, type OfferLite } from "@/lib/db/catalogue";
 import { pageMetadata } from "@/lib/seo";
 import type { FinderProduct } from "@/lib/finder";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export const metadata: Metadata = pageMetadata({
   title: "Dog Product Finder",

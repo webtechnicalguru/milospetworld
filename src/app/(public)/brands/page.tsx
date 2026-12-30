@@ -13,7 +13,7 @@ import { isSupabaseConfigured } from "@/lib/env";
 import { listBrands } from "@/lib/db/catalogue";
 import { ArrowRight } from "lucide-react";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export const metadata: Metadata = pageMetadata({
   title: "Brands",

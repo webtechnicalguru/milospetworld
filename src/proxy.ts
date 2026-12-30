@@ -96,7 +96,19 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Run on every page request; static assets are excluded for performance.
-    "/((?!_next/static|_next/image|favicon.ico|brand/|graphics/).*)",
+    // Limit billable proxy invocations to host routing and admin/session paths.
+    "/admin/:path*",
+    "/api/admin/:path*",
+    "/store/:path*",
+    {
+      source:
+        "/((?!_next/|api/|favicon\\.ico|robots\\.txt|sitemap\\.xml|feed\\.xml|llms\\.txt|brand/|graphics/|images/|pins-batch2/|.*\\.(?:jpg|jpeg|png|gif|webp|avif|svg|ico|css|js|txt|xml|json|woff2?|ttf|otf)$).*)",
+      has: [{ type: "host", value: "shop\\.milospetworld\\.com" }],
+    },
+    {
+      source:
+        "/((?!_next/|api/|favicon\\.ico|robots\\.txt|sitemap\\.xml|feed\\.xml|llms\\.txt|brand/|graphics/|images/|pins-batch2/|.*\\.(?:jpg|jpeg|png|gif|webp|avif|svg|ico|css|js|txt|xml|json|woff2?|ttf|otf)$).*)",
+      has: [{ type: "host", value: "store\\.milospetworld\\.com" }],
+    },
   ],
 };

@@ -14,7 +14,7 @@ import { isSupabaseConfigured } from "@/lib/env";
 import { listNeedsWithCounts, type NeedWithCount } from "@/lib/db/catalogue";
 import { Target } from "lucide-react";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export const metadata: Metadata = pageMetadata({
   title: "Shop by Need",
