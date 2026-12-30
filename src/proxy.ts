@@ -104,6 +104,11 @@ export async function proxy(request: NextRequest) {
   const isAdminPath =
     pathname.startsWith("/admin") || pathname.startsWith("/api/admin");
   if (!isAdminPath) return NextResponse.next();
+
+  if (pathname === "/admin/login" || pathname === "/admin/forgot-password") {
+    return NextResponse.next();
+  }
+
   return updateSession(request);
 }
 

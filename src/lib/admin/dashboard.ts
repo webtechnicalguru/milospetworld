@@ -146,7 +146,7 @@ export async function getDashboardMetrics(
         db
           .from("content_versions")
           .select("id", { count: "exact", head: true })
-          .eq("status", "in_review"),
+          .eq("status", "ready_for_review"),
       ),
     );
   }
@@ -160,13 +160,17 @@ export async function getDashboardMetrics(
     has("products.read_internal")
   ) {
     try {
-      const { data: draftVersions } = await db
+      const { data: draftVersions, error } = await db
         .from("content_versions")
         .select("content_item_id")
-        .in("status", ["draft", "submitted", "in_review"])
+        .in("status", ["draft", "ready_for_review", "changes_requested"])
         .limit(2000);
-      const ids = new Set((draftVersions ?? []).map((v) => v.content_item_id));
-      metrics.pendingContentReviews = { status: "ok", value: ids.size };
+      if (error) {
+        metrics.pendingContentReviews = { status: "unavailable", reason: error.message };
+      } else {
+        const ids = new Set((draftVersions ?? []).map((v) => v.content_item_id));
+        metrics.pendingContentReviews = { status: "ok", value: ids.size };
+      }
     } catch {
       metrics.pendingContentReviews = { status: "unavailable" };
     }

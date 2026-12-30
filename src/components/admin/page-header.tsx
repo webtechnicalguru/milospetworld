@@ -68,6 +68,7 @@ const STATUS_STYLES: Record<string, string> = {
   succeeded: "bg-emerald-100 text-emerald-800",
   verified: "bg-emerald-100 text-emerald-800",
   in_review: "bg-blue-100 text-blue-800",
+  ready_for_review: "bg-blue-100 text-blue-800",
   in_progress: "bg-blue-100 text-blue-800",
   in_research: "bg-blue-100 text-blue-800",
   queued: "bg-blue-100 text-blue-800",

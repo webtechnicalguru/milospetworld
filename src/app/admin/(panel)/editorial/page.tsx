@@ -76,7 +76,7 @@ export default async function AdminEditorialPage() {
         <AdminSection title="Versions in review" description="Content versions awaiting review.">
           <DataTable head={["Item", "Version", "Status", "Created"]} empty="No versions in review.">
             {(versionsRes.data ?? [])
-              .filter((v) => v.status === "in_review")
+              .filter((v) => v.status === "ready_for_review")
               .map((v) => {
                 const itemId = versionItem.get(v.id);
                 return (
