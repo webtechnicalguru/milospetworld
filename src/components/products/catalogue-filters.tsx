@@ -202,7 +202,7 @@ export function CatalogueFilters({
           <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-charcoal">
             <SlidersHorizontal className="size-4" aria-hidden /> Filters
           </h2>
-          <form method="get" action="/products">
+          <form method="get" action="/products/browse">
             {/* preserve sort across filter submits */}
             {filters.sort !== "reviewed" && (
               <input type="hidden" name="sort" value={filters.sort} />
@@ -247,7 +247,7 @@ export function CatalogueFilters({
                   <X className="size-5" />
                 </button>
               </div>
-              <form method="get" action="/products" onSubmit={() => setOpen(false)}>
+              <form method="get" action="/products/browse" onSubmit={() => setOpen(false)}>
                 {filters.sort !== "reviewed" && (
                   <input type="hidden" name="sort" value={filters.sort} />
                 )}
@@ -292,7 +292,7 @@ export function SortSelect({
           const qs = catalogueQueryString(filters, attrs, {
             sort: e.target.value === "reviewed" ? undefined : e.target.value,
           });
-          router.push(`/products${qs}`);
+          router.push(qs ? `/products/browse${qs}` : "/products");
         }}
         className="w-44"
       >

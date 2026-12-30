@@ -109,7 +109,7 @@ function SearchPanel({ onOpenChange }: { onOpenChange: (o: boolean) => void }) {
     };
   }, []);
 
-  const catalogueHref = `/products?q=${encodeURIComponent(trimmed)}`;
+  const catalogueHref = `/products/browse?q=${encodeURIComponent(trimmed)}`;
 
   return (
     <div

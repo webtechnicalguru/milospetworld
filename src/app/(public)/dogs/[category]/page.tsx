@@ -148,7 +148,7 @@ export default async function DogCategoryPage({
                   passed our editorial and safety review.
                 </p>
               </div>
-              <ButtonLink href={`/products?category=${cat.slug}`} variant="outline" size="sm">
+              <ButtonLink href={`/products/browse?category=${cat.slug}`} variant="outline" size="sm">
                 Filter &amp; sort all
               </ButtonLink>
             </div>

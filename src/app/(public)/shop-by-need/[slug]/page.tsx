@@ -132,7 +132,7 @@ export default async function NeedDetailPage({ params }: { params: Params }) {
                   </p>
                 </div>
                 <Link
-                  href={`/products?need=${slug}`}
+                  href={`/products/browse?need=${slug}`}
                   className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
                 >
                   See all <ArrowRight className="size-4" aria-hidden />

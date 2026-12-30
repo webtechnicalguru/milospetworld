@@ -182,7 +182,7 @@ export default async function DogsPage() {
                 </p>
               </div>
               <Link
-                href="/products?sort=reviewed"
+                href="/products/browse?sort=reviewed"
                 className="text-sm font-semibold text-primary hover:underline"
               >
                 Browse the catalogue →
