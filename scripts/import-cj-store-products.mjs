@@ -181,9 +181,19 @@ async function main() {
       } catch {}
       const invList = Array.isArray(inventory)
         ? inventory
-        : (inventory?.list ?? inventory?.content ?? []);
+        : (inventory?.variantInventories ?? inventory?.list ?? inventory?.content ?? []);
       const invByVid = new Map(
-        invList.map((i) => [i.vid ?? i.variantId, i.totalInventory ?? i.inventory ?? null]),
+        invList.map((i) => [
+          i.vid ?? i.variantId,
+          Array.isArray(i.inventory)
+            ? i.inventory.reduce((n, x) => n + Math.max(
+              x.totalInventory ?? 0,
+              x.totalInventoryNum ?? 0,
+              (x.cjInventory ?? 0) + (x.factoryInventory ?? 0),
+              (x.cjInventoryNum ?? 0) + (x.factoryInventoryNum ?? 0),
+            ), 0)
+            : (i.totalInventory ?? i.inventory ?? null),
+        ]),
       );
 
       const slugBase = slugify(name) || `cj-${pid.slice(-6).toLowerCase()}`;

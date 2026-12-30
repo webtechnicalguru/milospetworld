@@ -284,6 +284,7 @@ interface OrderItemRow {
   quantity: number;
   unit_price_cents: number;
   cj_vid?: string;
+  cj_pid?: string;
 }
 
 function fmtCents(c: number) {
@@ -359,7 +360,7 @@ export async function sendOrderNotificationEmail(opts: {
       (i) => `<tr>
         <td style="padding:6px 0;border-bottom:1px solid #f5f5f4;font-family:Arial,sans-serif;font-size:14px">${escapeHtml(i.name)}${i.variant_label ? ` — <em>${escapeHtml(i.variant_label)}</em>` : ""}</td>
         <td style="padding:6px 0;border-bottom:1px solid #f5f5f4;text-align:center;font-family:Arial,sans-serif;font-size:14px">×${i.quantity}</td>
-        <td style="padding:6px 0;border-bottom:1px solid #f5f5f4;font-family:monospace;font-size:12px;color:#78716c">${escapeHtml(i.cj_vid ?? "")}</td>
+        <td style="padding:6px 0;border-bottom:1px solid #f5f5f4;font-family:monospace;font-size:12px;color:#78716c">${escapeHtml([i.cj_pid ? `pid ${i.cj_pid}` : "", i.cj_vid ? `vid ${i.cj_vid}` : ""].filter(Boolean).join(" · "))}</td>
       </tr>`,
     )
     .join("");

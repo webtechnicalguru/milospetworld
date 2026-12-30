@@ -127,6 +127,32 @@ export interface CjVariant {
 
 export interface CjInventory {
   totalInventory?: number;
+  totalInventoryNum?: number;
+  cjInventory?: number;
+  cjInventoryNum?: number;
+  factoryInventory?: number;
+  factoryInventoryNum?: number;
+  countryCode?: string;
+  [key: string]: unknown;
+}
+
+export interface CjInventoryByPid {
+  inventories?: CjInventory[];
+  variantInventories?: {
+    vid?: string;
+    inventory?: CjInventory[];
+  }[];
+  [key: string]: unknown;
+}
+
+export interface CjFreightOption {
+  logisticName?: string;
+  logisticsName?: string;
+  logisticPrice?: number | string;
+  totalPostageFee?: number | string;
+  logisticAging?: string;
+  aging?: string;
+  error?: unknown;
   [key: string]: unknown;
 }
 
@@ -145,6 +171,8 @@ export interface CjCreateOrderParams {
   remark?: string;
   payType?: 1 | 2 | 3;
   logisticName?: string;
+  fromCountryCode?: string;
+  isSandbox?: 0 | 1;
   products: { vid: string; quantity: number }[];
 }
 
@@ -213,10 +241,23 @@ export async function cjProductComments(
   return cjFetch<unknown>(`/product/productComments?${q.toString()}`);
 }
 
-export async function cjInventoryByPid(pid: string): Promise<CjInventory[]> {
-  return cjFetch<CjInventory[]>(
+export async function cjInventoryByPid(pid: string): Promise<CjInventoryByPid> {
+  return cjFetch<CjInventoryByPid>(
     `/product/stock/getInventoryByPid?pid=${encodeURIComponent(pid)}`,
   );
+}
+
+// ---------- Logistics ----------
+
+export async function cjFreightCalculate(params: {
+  startCountryCode: string;
+  endCountryCode: string;
+  products: { vid: string; quantity: number }[];
+}): Promise<CjFreightOption[]> {
+  return cjFetch<CjFreightOption[]>(`/logistic/freightCalculate`, {
+    method: "POST",
+    body: JSON.stringify(params),
+  });
 }
 
 // ---------- Order endpoints ----------
@@ -228,7 +269,7 @@ export async function cjCreateOrder(params: CjCreateOrderParams): Promise<{
 }> {
   return cjFetch(`/shopping/order/createOrderV2`, {
     method: "POST",
-    body: JSON.stringify({ payType: 3, platform: "custom", ...params }),
+    body: JSON.stringify({ payType: 3, ...params }),
   });
 }
 

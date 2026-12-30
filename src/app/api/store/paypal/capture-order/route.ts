@@ -118,13 +118,25 @@ export async function POST(request: Request) {
         .select("*, store_order_items(*)")
         .eq("id", order.id)
         .single();
-      const items = (full?.store_order_items ?? []) as {
+      const rawItems = (full?.store_order_items ?? []) as {
+        product_id?: string | null;
         name: string;
         variant_label: string | null;
         quantity: number;
         unit_price_cents: number;
         cj_vid: string;
       }[];
+      const productIds = [...new Set(rawItems.map((item) => item.product_id).filter(Boolean))] as string[];
+      const { data: productRows } = productIds.length
+        ? await db.from("store_products").select("id,cj_pid").in("id", productIds)
+        : { data: [] };
+      const cjPidByProductId = new Map(
+        (productRows ?? []).map((product) => [String(product.id), String(product.cj_pid ?? "")]),
+      );
+      const items = rawItems.map((item) => ({
+        ...item,
+        cj_pid: item.product_id ? cjPidByProductId.get(String(item.product_id)) : undefined,
+      }));
       const shared = {
         orderNumber: order.order_number,
         items,
