@@ -11,7 +11,7 @@ import {
 } from "react";
 import type { CartLine } from "@/lib/store/types";
 
-const STORAGE_KEY = "mpw-store-cart-v1";
+const STORAGE_KEY = "mpw-store-cart-v2";
 
 interface CartContextValue {
   items: CartLine[];
