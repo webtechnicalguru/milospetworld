@@ -21,6 +21,7 @@ const illustratedGuides = new Set([
   "dog-coat-care-between-grooming-sessions",
   "dog-enrichment-on-a-budget",
   "dog-nail-care-essentials",
+  "dog-park-etiquette-and-safety",
   "dog-walking-essentials",
   "essential-dog-grooming-tools-for-home-use",
   "essential-puppy-supplies-new-dog-owners",

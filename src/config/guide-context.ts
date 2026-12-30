@@ -484,6 +484,15 @@ export const GUIDE_CONTEXT: Record<
       { slug: "online-dog-training-programs-compared", title: "Online Dog Training Programs Compared", type: "compare" },
     ],
   },
+  "dog-park-etiquette-and-safety": {
+    categorySlug: "training",
+    categoryName: "Training",
+    related: [
+      { slug: "reading-dog-body-language", title: "Reading Dog Body Language: A Practical Guide" },
+      { slug: "how-to-stop-leash-pulling", title: "How to Stop Leash Pulling: Reward-Based" },
+      { slug: "dog-walking-essentials", title: "Dog Walking Essentials: The Everyday Kit" },
+    ],
+  },
   "separation-anxiety-vs-boredom": {
     categorySlug: "training",
     categoryName: "Training",
