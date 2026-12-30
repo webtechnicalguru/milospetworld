@@ -28,6 +28,7 @@ export const metadata: Metadata = {
     "Curated dog products shipped fast from Milo's Pet World — tested picks for happy, healthy pups.",
 };
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 const TRUST = [

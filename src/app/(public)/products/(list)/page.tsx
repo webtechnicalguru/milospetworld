@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CatalogueView, CATALOGUE_BASE_METADATA } from "@/components/products/catalogue-view";
 import { CatalogueParamRedirect } from "@/components/products/catalogue-param-redirect";
 
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 export const metadata: Metadata = CATALOGUE_BASE_METADATA;
