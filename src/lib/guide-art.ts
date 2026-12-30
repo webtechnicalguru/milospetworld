@@ -38,6 +38,7 @@ const illustratedGuides = new Set([
   "how-to-keep-your-dog-mentally-stimulated",
   "how-to-read-dog-food-labels",
   "how-to-stop-leash-pulling",
+  "how-to-stop-puppy-biting",
   "introducing-two-dogs-safely",
   "keeping-dogs-cool-in-summer-heat",
   "online-vs-in-person-dog-training",

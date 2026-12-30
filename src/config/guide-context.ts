@@ -278,6 +278,15 @@ export const GUIDE_CONTEXT: Record<
       { slug: "separation-anxiety-in-dogs", title: "Separation Anxiety in Dogs: Signs & Help" },
     ],
   },
+  "how-to-stop-puppy-biting": {
+    categorySlug: "training",
+    categoryName: "Training",
+    related: [
+      { slug: "crate-training-your-dog", title: "Crate Training Your Dog: A Step-by-Step Guide" },
+      { slug: "essential-puppy-supplies-new-dog-owners", title: "Essential Puppy Supplies for New Dog Owners" },
+      { slug: "positive-reinforcement-vs-dominance-training", title: "Positive Reinforcement vs Dominance Training" },
+    ],
+  },
 
   // ---- Grooming cluster ----
   "essential-dog-grooming-tools-for-home-use": {
