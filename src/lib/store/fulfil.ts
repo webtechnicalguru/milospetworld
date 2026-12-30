@@ -53,7 +53,7 @@ function cheapestFreight(options: CjFreightOption[]): {
       const rawPrice = option.logisticPrice ?? option.totalPostageFee;
       return {
         logisticName: option.logisticName ?? option.logisticsName ?? "",
-        price: asNumber(rawPrice),
+        price: Math.max(asNumber(option.logisticPrice), asNumber(option.totalPostageFee)),
         hasPrice: rawPrice !== undefined && rawPrice !== null && rawPrice !== "",
         aging: option.logisticAging ?? option.aging,
         error: option.error,

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { PawIcon } from "@/components/ui/paw-icon";
 
 const ITEMS = [
-  "Free shipping on orders over $75",
+  "Free shipping on every order",
   "Secure checkout — cards, Apple Pay & PayPal",
   "30-day hassle-free returns",
 ];

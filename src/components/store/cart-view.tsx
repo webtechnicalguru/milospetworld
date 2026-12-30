@@ -7,9 +7,6 @@ import { useCart } from "./cart-provider";
 import { useBundleDiscount } from "./use-bundle-discount";
 import { CartUpsell } from "./cart-upsell";
 
-const FREE_SHIPPING_CENTS = 7500;
-const FLAT_SHIPPING_CENTS = 599;
-
 export function CartView() {
   const { items, subtotalCents, setQuantity, removeItem, hydrated } = useCart();
   const discountCents = useBundleDiscount(items);
@@ -33,8 +30,7 @@ export function CartView() {
   }
 
   const payableCents = Math.max(0, subtotalCents - discountCents);
-  const shippingCents = payableCents >= FREE_SHIPPING_CENTS ? 0 : FLAT_SHIPPING_CENTS;
-  const remaining = FREE_SHIPPING_CENTS - payableCents;
+  const shippingCents = 0;
 
   return (
     <div className="pb-24 lg:pb-0">
@@ -109,11 +105,6 @@ export function CartView() {
 
       <div className="h-fit rounded-[var(--radius-card)] border border-border bg-white p-5">
         <h2 className="font-bold">Order summary</h2>
-        {remaining > 0 && (
-          <p className="mt-1 text-sm text-primary">
-            Add {formatPrice(remaining)} more for free shipping
-          </p>
-        )}
         <dl className="mt-4 space-y-2 text-sm">
           <div className="flex justify-between">
             <dt className="text-muted-foreground">Subtotal</dt>

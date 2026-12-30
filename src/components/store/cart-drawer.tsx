@@ -10,9 +10,6 @@ import { useCart } from "./cart-provider";
 import { useBundleDiscount } from "./use-bundle-discount";
 import { CartUpsell } from "./cart-upsell";
 
-const FREE_SHIPPING_CENTS = 7500;
-const FLAT_SHIPPING_CENTS = 599;
-
 /** Slide-over cart drawer — opens from the nav cart icon on all devices. */
 export function CartDrawer({
   open,
@@ -39,8 +36,7 @@ export function CartDrawer({
   if (!open) return null;
 
   const payableCents = Math.max(0, subtotalCents - discountCents);
-  const shippingCents = payableCents >= FREE_SHIPPING_CENTS ? 0 : FLAT_SHIPPING_CENTS;
-  const remaining = FREE_SHIPPING_CENTS - payableCents;
+  const shippingCents = 0;
 
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Shopping cart">
@@ -77,11 +73,6 @@ export function CartDrawer({
         ) : (
           <>
             <div className="flex-1 overflow-y-auto px-5 py-4">
-              {remaining > 0 && (
-                <p className="mb-3 rounded-lg bg-primary-soft px-3 py-2 text-xs font-semibold text-primary">
-                  Add {formatPrice(remaining)} more for free shipping
-                </p>
-              )}
               <CartUpsell />
               <ul className="space-y-4">
                 {items.map((item) => (

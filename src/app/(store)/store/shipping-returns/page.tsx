@@ -19,7 +19,7 @@ const SECTIONS = [
     points: [
       "Orders are dispatched within 24–48 hours, Monday–Saturday.",
       "Standard delivery typically takes 7–12 business days worldwide.",
-      "Free standard shipping on orders over $75 — otherwise a flat $5.99.",
+      "Free standard shipping on every order — delivery cost is already included in our product prices.",
       "You'll receive a tracking email as soon as your order ships.",
       "We ship to the US, Canada, UK, EU, Australia, Mexico, and Brazil.",
     ],

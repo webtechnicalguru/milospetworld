@@ -274,7 +274,7 @@ export default async function BreedPage({ params }: { params: Params }) {
             <Heading level={2}>Shop picks for {breed.name}s</Heading>
             <p className="mt-2 max-w-2xl text-muted-foreground">
               From our own store — the gear we&apos;d actually buy for a {breed.name}. Free
-              shipping over $75, 30-day returns.
+              shipping on every order, 30-day returns.
             </p>
             <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
               {storePicks.map((p) => (

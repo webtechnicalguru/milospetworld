@@ -11,9 +11,6 @@ import { OrderBump } from "./order-bump";
 import { PostPurchase } from "./post-purchase";
 import { PurchaseTracker } from "./purchase-tracker";
 
-const FREE_SHIPPING_CENTS = 7500;
-const FLAT_SHIPPING_CENTS = 599;
-
 const COUNTRIES = [
   { code: "US", name: "United States" },
   { code: "CA", name: "Canada" },
@@ -58,8 +55,7 @@ export function CheckoutForm() {
   const processingRef = useRef(false);
 
   const payableCents = Math.max(0, subtotalCents - discountCents);
-  const shippingCents =
-    payableCents >= FREE_SHIPPING_CENTS ? 0 : FLAT_SHIPPING_CENTS;
+  const shippingCents = 0;
   const totalCents = payableCents + shippingCents;
 
   const set = (k: keyof typeof form) => (

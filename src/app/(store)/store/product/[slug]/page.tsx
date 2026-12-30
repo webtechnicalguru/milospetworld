@@ -67,7 +67,7 @@ export async function generateMetadata({
     title: { absolute: `${titleName} | Milo's Pet World Store` },
     description:
       desc ||
-      `Shop ${baseName} online at Milo's Pet World. Free shipping over $75, 30-day returns, fast US delivery.`,
+      `Shop ${baseName} online at Milo's Pet World. Free shipping on every order, 30-day returns, fast US delivery.`,
     keywords: [
       baseName,
       `${baseName} for dogs`,
@@ -138,7 +138,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
         "@type": "OfferShippingDetails",
         shippingRate: {
           "@type": "MonetaryAmount",
-          value: "5.99",
+          value: "0",
           currency: "USD",
         },
         shippingDestination: {
@@ -412,7 +412,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
             <ul className="mt-3 list-inside list-disc space-y-1.5 text-sm leading-relaxed text-muted-foreground">
               <li>Orders are dispatched within 24–48 hours.</li>
               <li>Delivery typically takes 7–12 business days worldwide.</li>
-              <li>Free standard shipping on orders over $75.</li>
+              <li>Free standard shipping on every order.</li>
               <li>You&apos;ll receive tracking by email once your order ships.</li>
             </ul>
           </section>

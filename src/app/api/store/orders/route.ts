@@ -5,8 +5,6 @@ import { isSupabaseConfigured } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
-const FREE_SHIPPING_CENTS = 7500;
-const FLAT_SHIPPING_CENTS = 599;
 const MAX_QTY = 10;
 
 const bodySchema = z.object({
@@ -181,8 +179,7 @@ export async function POST(request: Request) {
   discountCents = Math.min(discountCents, discountable);
 
   const merchandiseCents = discountable - discountCents + bumpSubtotal;
-  const shippingCents =
-    merchandiseCents >= FREE_SHIPPING_CENTS ? 0 : FLAT_SHIPPING_CENTS;
+  const shippingCents = 0;
   const totalCents = merchandiseCents + shippingCents;
 
   // Order number from the DB sequence keeps numbers gap-safe under retries.

@@ -285,7 +285,7 @@ export function AddToCart({
             In stock — ready to ship
           </p>
           <p className="text-xs text-muted-foreground">
-            Ships in 7–12 days · Free shipping over $75 · 30-day returns
+            Ships in 7–12 days · Free shipping on every order · 30-day returns
           </p>
         </div>
       )}
