@@ -18,6 +18,7 @@ const illustratedGuides = new Set([
   "car-safety-for-dogs",
   "crate-training-your-dog",
   "dog-anxiety-signs-owners-miss",
+  "dog-barking-at-night",
   "dog-coat-care-between-grooming-sessions",
   "dog-enrichment-on-a-budget",
   "dog-nail-care-essentials",

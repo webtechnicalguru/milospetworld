@@ -484,6 +484,15 @@ export const GUIDE_CONTEXT: Record<
       { slug: "online-dog-training-programs-compared", title: "Online Dog Training Programs Compared", type: "compare" },
     ],
   },
+  "dog-barking-at-night": {
+    categorySlug: "training",
+    categoryName: "Training",
+    related: [
+      { slug: "separation-anxiety-vs-boredom", title: "Separation Anxiety vs Boredom: How to Tell Them Apart", type: "journal" },
+      { slug: "dog-anxiety-signs-owners-miss", title: "Dog Anxiety Signs: The Quiet Stress Signals Owners Miss", type: "journal" },
+      { slug: "online-dog-training-programs-compared", title: "Online Dog Training Programs Compared", type: "compare" },
+    ],
+  },
   "dog-park-etiquette-and-safety": {
     categorySlug: "training",
     categoryName: "Training",
