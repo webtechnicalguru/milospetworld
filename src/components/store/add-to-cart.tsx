@@ -57,6 +57,7 @@ export function AddToCart({
               variantId: v.id,
               variantLabel: v.label,
               priceCents: v.priceCents,
+              compareAtCents: v.compareAtCents,
               imageUrl: v.imageUrl ?? fallbackImageUrl,
             },
           }),
@@ -72,6 +73,19 @@ export function AddToCart({
   const couponUnitPriceCents = variant
     ? Math.max(0, variant.priceCents - couponUnitDiscountCents)
     : 0;
+  const compareAtCents =
+    variant?.compareAtCents && variant.compareAtCents > variant.priceCents
+      ? variant.compareAtCents
+      : null;
+  const saleSavingsCents = compareAtCents && variant ? compareAtCents - variant.priceCents : 0;
+  const saleDiscountPercent =
+    compareAtCents && saleSavingsCents > 0
+      ? Math.round((saleSavingsCents / compareAtCents) * 100)
+      : 0;
+  const activeUnitPriceCents =
+    variant && couponUnitDiscountCents > 0 ? couponUnitPriceCents : (variant?.priceCents ?? 0);
+  const totalSavingsCents =
+    compareAtCents && activeUnitPriceCents > 0 ? compareAtCents - activeUnitPriceCents : 0;
 
   useEffect(() => {
     if (!showAddedModal) return;
@@ -143,35 +157,69 @@ export function AddToCart({
 
   return (
     <div className="space-y-4">
-      <div>
+      <div className="rounded-xl border border-honey/35 bg-gradient-to-br from-honey-light/80 to-white p-4">
         {variant && coupon && couponUnitDiscountCents > 0 ? (
-          <>
-            <div className="flex flex-wrap items-baseline gap-x-2">
-              <p className="text-3xl font-black tracking-tight text-primary">
-                {formatPrice(couponUnitPriceCents)}
-              </p>
-              <p className="text-sm font-medium text-muted-foreground line-through">
-                {formatPrice(variant.priceCents)}
-              </p>
-            </div>
-            <p className="mt-1 inline-flex rounded-full bg-primary-soft px-2 py-0.5 text-xs font-bold text-primary">
-              {coupon.code} applied — save {formatPrice(couponUnitDiscountCents)}
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="text-2xl font-bold text-charcoal">
-              {variant ? formatPrice(variant.priceCents) : "—"}
-            </p>
-            {variant?.compareAtCents && variant.compareAtCents > variant.priceCents && (
-              <p className="text-sm text-muted-foreground">
-                <span className="line-through">{formatPrice(variant.compareAtCents)}</span>
-                <span className="ml-1.5 font-semibold text-honey">
-                  Save {Math.round((1 - variant.priceCents / variant.compareAtCents) * 100)}%
+          <div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-black uppercase tracking-[0.14em] text-muted-foreground">
+                  Your price
+                </p>
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+                  <p className="text-3xl font-black tracking-tight text-primary">
+                    {formatPrice(couponUnitPriceCents)}
+                  </p>
+                  <p className="text-sm font-semibold text-muted-foreground">
+                    {compareAtCents && (
+                      <>
+                        Regular <span className="line-through">{formatPrice(compareAtCents)}</span>
+                        <span className="mx-1">·</span>
+                      </>
+                    )}
+                    Sale <span className="line-through">{formatPrice(variant.priceCents)}</span>
+                  </p>
+                </div>
+              </div>
+              {compareAtCents && totalSavingsCents > 0 && (
+                <span className="shrink-0 rounded-full bg-honey px-2.5 py-1 text-xs font-black text-charcoal">
+                  SAVE {Math.round((totalSavingsCents / compareAtCents) * 100)}%
                 </span>
+              )}
+            </div>
+            <p className="mt-2 inline-flex rounded-full bg-primary-soft px-2.5 py-1 text-xs font-bold text-primary">
+              {coupon.code} applied — extra {formatPrice(couponUnitDiscountCents)} off
+            </p>
+          </div>
+        ) : (
+          <div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-black uppercase tracking-[0.14em] text-muted-foreground">
+                  {compareAtCents ? "Sale price" : "Price"}
+                </p>
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+                  <p className="text-3xl font-black tracking-tight text-primary">
+                    {variant ? formatPrice(variant.priceCents) : "—"}
+                  </p>
+                  {compareAtCents && (
+                    <p className="text-base font-semibold text-muted-foreground line-through">
+                      {formatPrice(compareAtCents)}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {compareAtCents && saleDiscountPercent > 0 && (
+                <span className="shrink-0 rounded-full bg-honey px-2.5 py-1 text-xs font-black text-charcoal">
+                  {saleDiscountPercent}% OFF
+                </span>
+              )}
+            </div>
+            {compareAtCents && saleSavingsCents > 0 && (
+              <p className="mt-1 text-xs font-bold text-charcoal">
+                You save {formatPrice(saleSavingsCents)} vs the regular price
               </p>
             )}
-          </>
+          </div>
         )}
       </div>
 

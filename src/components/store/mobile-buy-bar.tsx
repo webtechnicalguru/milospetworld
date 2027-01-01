@@ -10,6 +10,7 @@ type SelectedVariant = {
   variantId: string;
   variantLabel: string | null;
   priceCents: number;
+  compareAtCents?: number | null;
   imageUrl: string | null;
 };
 
@@ -21,6 +22,7 @@ export function MobileBuyBar({
   variantId,
   variantLabel,
   priceCents,
+  compareAtCents,
   imageUrl,
 }: {
   productId: string;
@@ -29,6 +31,7 @@ export function MobileBuyBar({
   variantId: string;
   variantLabel: string | null;
   priceCents: number;
+  compareAtCents?: number | null;
   imageUrl: string | null;
 }) {
   const { addItem } = useCart();
@@ -37,6 +40,7 @@ export function MobileBuyBar({
     variantId,
     variantLabel,
     priceCents,
+    compareAtCents,
     imageUrl,
   });
 
@@ -58,6 +62,11 @@ export function MobileBuyBar({
           <p className="truncate text-sm font-bold text-charcoal">{productName}</p>
           <p className="truncate text-sm font-semibold text-primary">
             {formatPrice(selected.priceCents)}
+            {selected.compareAtCents && selected.compareAtCents > selected.priceCents ? (
+              <span className="ml-1 text-xs font-semibold text-muted-foreground line-through">
+                {formatPrice(selected.compareAtCents)}
+              </span>
+            ) : null}
             {selected.variantLabel ? (
               <span className="ml-1 text-xs font-medium text-muted-foreground">
                 · {selected.variantLabel}

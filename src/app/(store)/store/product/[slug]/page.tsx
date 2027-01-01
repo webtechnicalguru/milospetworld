@@ -477,6 +477,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
             variantId={minVariant.id}
             variantLabel={minVariant.label}
             priceCents={minVariant.price_cents}
+            compareAtCents={minVariant.compare_at_cents}
             imageUrl={product.images?.[0] ?? minVariant.image_url ?? null}
           />
         )}
