@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ShoppingCart, Zap } from "lucide-react";
+import { ShieldCheck, ShoppingCart, Truck, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/store/format";
 import { calculateCouponDiscountCents } from "@/lib/store/discounts";
@@ -22,18 +22,46 @@ interface VariantOption {
   imageUrl: string | null;
 }
 
+const COLOR_SWATCHES: Record<string, string> = {
+  black: "#171a1c",
+  blue: "#2f66b3",
+  brown: "#83552f",
+  beige: "#d7c3a0",
+  camouflage: "linear-gradient(135deg, #5a6541 0%, #b79b67 38%, #263320 68%, #735133 100%)",
+  "dark green": "#284f3d",
+  gray: "#8f9698",
+  grey: "#8f9698",
+  green: "#3f7a4d",
+  khaki: "#a89264",
+  orange: "#df7f2d",
+  pink: "#e88ca8",
+  purple: "#73569e",
+  red: "#b93e3e",
+  white: "#ffffff",
+  yellow: "#e6bf45",
+};
+
+function colorSwatch(choice: string): string | null {
+  const normalized = choice.trim().toLowerCase();
+  return COLOR_SWATCHES[normalized] ?? null;
+}
+
 export function AddToCart({
   productId,
   productSlug,
   productName,
   fallbackImageUrl = null,
   variants,
+  fitNote = null,
+  sizeGuideHref = null,
 }: {
   productId: string;
   productSlug: string;
   productName: string;
   fallbackImageUrl?: string | null;
   variants: VariantOption[];
+  fitNote?: string | null;
+  sizeGuideHref?: string | null;
 }) {
   const router = useRouter();
   const { addItem } = useCart();
@@ -220,6 +248,9 @@ export function AddToCart({
                 You save {formatPrice(saleSavingsCents)} vs the regular price
               </p>
             )}
+            <p className="mt-2 text-xs font-medium text-muted-foreground">
+              Free US shipping included · Sale price applies automatically
+            </p>
           </div>
         )}
       </div>
@@ -263,11 +294,22 @@ export function AddToCart({
 
             return (
               <div key={key}>
-                <p className="mb-1.5 text-sm font-semibold capitalize text-charcoal">{key}</p>
+                <div className="mb-1.5 flex items-center justify-between gap-3">
+                  <p className="text-sm font-semibold capitalize text-charcoal">{key}</p>
+                  {key.toLowerCase() === "size" && sizeGuideHref && (
+                    <a
+                      href={sizeGuideHref}
+                      className="text-xs font-bold text-primary underline-offset-2 hover:underline"
+                    >
+                      Check size guide
+                    </a>
+                  )}
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {choices.map((choice) => {
                     const available = choiceAvailable(key, choice);
                     const active = variant?.options?.[key] === choice;
+                    const swatch = key.toLowerCase().includes("color") ? colorSwatch(choice) : null;
                     return (
                       <button
                         key={choice}
@@ -275,12 +317,19 @@ export function AddToCart({
                         disabled={!available}
                         aria-pressed={active}
                         onClick={() => selectOption(key, choice)}
-                        className={`rounded-[var(--radius-control)] border px-3 py-1.5 text-sm font-medium transition ${
+                        className={`inline-flex items-center gap-2 rounded-[var(--radius-control)] border px-3 py-2 text-sm font-medium transition ${
                           active
                             ? "border-primary bg-primary text-white"
                             : "border-border bg-white hover:border-primary/40"
                         } disabled:opacity-40`}
                       >
+                        {swatch && (
+                          <span
+                            aria-hidden
+                            className="h-4 w-4 shrink-0 rounded-full border border-black/20 shadow-inner"
+                            style={{ background: swatch }}
+                          />
+                        )}
                         {choice}
                       </button>
                     );
@@ -344,6 +393,12 @@ export function AddToCart({
         </p>
       )}
 
+      {fitNote && (
+        <p className="rounded-lg border border-primary/15 bg-soft-green px-3 py-2 text-xs font-medium leading-relaxed text-charcoal">
+          <span className="font-bold text-primary">Fit tip:</span> {fitNote}
+        </p>
+      )}
+
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center rounded-[var(--radius-control)] border border-border bg-white">
           <button
@@ -401,17 +456,27 @@ export function AddToCart({
         </Button>
       </div>
       {!outOfStock && (
-        <div className="space-y-1">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-primary">
+        <div className="space-y-2 rounded-xl border border-primary/15 bg-soft-green/70 px-3 py-3">
+          <p className="flex items-center gap-1.5 text-xs font-bold text-primary">
             <span className="inline-block h-2 w-2 rounded-full bg-primary" />
             In stock — ready to ship
           </p>
-          <p className="text-xs text-muted-foreground">
-            {productSlug === "pet-harness-luxury-dog-leash-set-chest-dog-nylon-camouflage--066496"
-              ? "US warehouse · typically 3–5 business days after dispatch"
-              : "Ships in 7–12 business days"}{" "}
-            · Free US shipping · 30-day returns
-          </p>
+          <div className="grid gap-1.5 text-xs text-muted-foreground">
+            <p className="flex items-start gap-1.5">
+              <Truck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+              <span>
+                {productSlug ===
+                "pet-harness-luxury-dog-leash-set-chest-dog-nylon-camouflage--066496"
+                  ? "US warehouse · typically 3–5 business days after dispatch"
+                  : "Ships in 7–12 business days"}{" "}
+                · Free US shipping
+              </span>
+            </p>
+            <p className="flex items-start gap-1.5">
+              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+              <span>Secure PayPal checkout · 30-day returns</span>
+            </p>
+          </div>
         </div>
       )}
 

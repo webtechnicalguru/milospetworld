@@ -10,10 +10,12 @@ export function ProductGallery({
   images,
   videos = [],
   name,
+  badgeText,
 }: {
   images: string[];
   videos?: string[];
   name: string;
+  badgeText?: string | null;
 }) {
   const [active, setActive] = useState(0);
   // Variant-specific image pushed by the buy box when options change.
@@ -56,6 +58,11 @@ export function ProductGallery({
   return (
     <div className="space-y-3">
       <div className="relative aspect-square overflow-hidden rounded-[var(--radius-card)] border border-border bg-white">
+        {badgeText && (
+          <span className="absolute left-3 top-3 z-10 rounded-full bg-honey px-3 py-1.5 text-xs font-black uppercase tracking-wide text-charcoal shadow-md">
+            {badgeText}
+          </span>
+        )}
         {current?.type === "video" ? (
           <video
             key={current.src}
@@ -90,7 +97,7 @@ export function ProductGallery({
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={m.type === "video" ? poster ?? "" : m.src}
+                src={m.type === "video" ? (poster ?? "") : m.src}
                 alt={`${name} thumbnail ${i + 1}`}
                 loading="lazy"
                 decoding="async"

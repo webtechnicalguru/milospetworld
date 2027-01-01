@@ -25,9 +25,10 @@ import { Truck, ShieldCheck, RotateCcw, Sparkles, CheckCircle2 } from "lucide-re
 
 export const revalidate = 3600;
 
-const US_WAREHOUSE_FAST_SLUGS = new Set([
-  "pet-harness-luxury-dog-leash-set-chest-dog-nylon-camouflage--066496",
-]);
+const ADVERTISED_HARNESS_SLUG =
+  "pet-harness-luxury-dog-leash-set-chest-dog-nylon-camouflage--066496";
+
+const US_WAREHOUSE_FAST_SLUGS = new Set([ADVERTISED_HARNESS_SLUG]);
 
 export async function generateStaticParams() {
   try {
@@ -103,11 +104,32 @@ export default async function StoreProductPage({ params }: { params: Params }) {
   const inStock = product.variants.some((v) => (v.stock ?? 1) > 0);
   const canonical = `https://shop.milospetworld.com/product/${product.slug}`;
   const fastUsWarehouse = US_WAREHOUSE_FAST_SLUGS.has(product.slug);
+  const isHarnessKit = product.slug === ADVERTISED_HARNESS_SLUG;
   const transitMinDays = fastUsWarehouse ? 3 : 7;
   const transitMaxDays = fastUsWarehouse ? 5 : 12;
   const shippingSummary = fastUsWarehouse
     ? "Ships from a US warehouse — typically 3–5 business days after dispatch"
     : "Typically arrives in 7–12 business days after dispatch";
+  const saleBadgePercent =
+    minVariant?.compare_at_cents && minVariant.compare_at_cents > minVariant.price_cents
+      ? Math.round(
+          ((minVariant.compare_at_cents - minVariant.price_cents) / minVariant.compare_at_cents) *
+            100,
+        )
+      : null;
+  const displayProductName = isHarnessKit
+    ? "Tactical Dog Harness & Bungee Leash Set"
+    : product.name;
+  const benefitSubheadline = isHarnessKit
+    ? "Rugged 1000D nylon harness with a matching bungee leash, reinforced control handle, and adjustable fit for medium and large dogs."
+    : null;
+  const fitNote = isHarnessKit
+    ? "Measure chest girth before ordering. Between sizes, size up — this harness is not suited to dogs under about 8 kg."
+    : null;
+  const milosVerdict = isHarnessKit
+    ? "A feature-rich walking kit for medium and large dogs, especially when you want a close-control handle and a complete harness-and-leash setup. Measure carefully before choosing a size."
+    : (descriptionParagraphs[0] ??
+      "A vetted pick from our research team — tested for quality, safety, and real-world pet use.");
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -218,10 +240,14 @@ export default async function StoreProductPage({ params }: { params: Params }) {
       q: "What is your return policy?",
       a: "30-day returns on unused items in original packaging. Contact us first and we'll make it easy — defective or damaged items are replaced free.",
     },
-    {
-      q: "Do bundle discounts apply automatically?",
-      a: "Yes — when two bundled products are in your cart together, the discount is applied automatically at checkout. No code needed.",
-    },
+    ...(bundle
+      ? [
+          {
+            q: "Do bundle discounts apply automatically?",
+            a: "Yes — when two bundled products are in your cart together, the discount is applied automatically at checkout. No code needed.",
+          },
+        ]
+      : []),
     {
       q: "Is this product right for my pet?",
       a: "Check the description and variant options for sizing and compatibility. If unsure, message us before ordering — we're happy to help.",
@@ -238,17 +264,16 @@ export default async function StoreProductPage({ params }: { params: Params }) {
     })),
   };
 
-  const conversionHighlights =
-    product.slug === "pet-harness-luxury-dog-leash-set-chest-dog-nylon-camouflage--066496"
-      ? [
-          "US warehouse — delivery typically 3–5 business days after dispatch",
-          "Complete harness-and-bungee-leash walking kit",
-          "Rugged 1000D nylon tactical vest construction",
-          "Reinforced top handle for close control in traffic or training",
-          "MOLLE and hook-and-loop panels for compatible pouches or patches",
-          "Adjustable fit across four sizes and four colors",
-        ]
-      : [];
+  const conversionHighlights = isHarnessKit
+    ? [
+        "US warehouse — delivery typically 3–5 business days after dispatch",
+        "Complete harness-and-bungee-leash walking kit",
+        "Rugged 1000D nylon tactical vest construction",
+        "Reinforced top handle for close control in traffic or training",
+        "MOLLE and hook-and-loop panels for compatible pouches or patches",
+        "Adjustable fit across four sizes and four colors",
+      ]
+    : [];
 
   return (
     <Section className="pb-24 lg:pb-0">
@@ -289,7 +314,16 @@ export default async function StoreProductPage({ params }: { params: Params }) {
         <div className="mt-6 flex flex-col lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
           <div className="contents lg:block">
             <div className="order-1">
-              <ProductGallery images={product.images} videos={product.videos} name={product.name} />
+              <ProductGallery
+                images={product.images}
+                videos={product.videos}
+                name={product.name}
+                badgeText={saleBadgePercent ? `${saleBadgePercent}% OFF` : null}
+              />
+            </div>
+
+            <div id="size-guide" className="order-10 scroll-mt-6">
+              <SizeGuide productSlug={product.slug} />
             </div>
 
             {descriptionParagraphs.length > 0 && (
@@ -302,10 +336,6 @@ export default async function StoreProductPage({ params }: { params: Params }) {
                 </div>
               </section>
             )}
-
-            <div className="order-10">
-              <SizeGuide productSlug={product.slug} />
-            </div>
           </div>
 
           {/* Buy box */}
@@ -314,20 +344,37 @@ export default async function StoreProductPage({ params }: { params: Params }) {
               <Badge variant="honey">
                 <Sparkles className="h-3 w-3" /> Editor&apos;s pick
               </Badge>
-              <Badge variant="soft" className="capitalize">
-                {product.category_slug.replace(/-/g, " ")}
-              </Badge>
-              {product.tags?.slice(0, 2).map((t) => (
-                <Badge key={t} variant="outline">
-                  {t}
-                </Badge>
-              ))}
+              {fastUsWarehouse ? (
+                <>
+                  <Badge variant="soft">
+                    <Truck className="h-3 w-3" /> US warehouse
+                  </Badge>
+                  <Badge variant="outline">Free US shipping</Badge>
+                </>
+              ) : (
+                <>
+                  <Badge variant="soft" className="capitalize">
+                    {product.category_slug.replace(/-/g, " ")}
+                  </Badge>
+                  {product.tags?.slice(0, 2).map((t) => (
+                    <Badge key={t} variant="outline">
+                      {t}
+                    </Badge>
+                  ))}
+                </>
+              )}
             </div>
 
             <div className="order-2 mt-6 lg:mt-0">
               <Heading level={1} variant="title" className="mt-4 lg:mt-3">
-                {product.name}
+                {displayProductName}
               </Heading>
+
+              {benefitSubheadline && (
+                <p className="mt-2 max-w-xl text-base font-medium leading-relaxed text-charcoal">
+                  {benefitSubheadline}
+                </p>
+              )}
 
               <p className="mt-2 text-sm text-muted-foreground">
                 Sold and fulfilled by Milo&apos;s Pet World · Ships to US addresses
@@ -364,6 +411,8 @@ export default async function StoreProductPage({ params }: { params: Params }) {
                 productSlug={product.slug}
                 productName={product.name}
                 fallbackImageUrl={product.images?.[0] ?? null}
+                fitNote={fitNote}
+                sizeGuideHref={fitNote ? "#size-guide" : null}
                 variants={product.variants.map((v) => ({
                   id: v.id,
                   cjVid: v.cj_vid,
@@ -385,8 +434,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
               <div>
                 <p className="text-sm font-bold text-charcoal">Milo&apos;s verdict</p>
                 <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
-                  {descriptionParagraphs[0] ??
-                    "A vetted pick from our research team — tested for quality, safety, and real-world pet use."}
+                  {milosVerdict}
                 </p>
                 {product.rating_count > 0 && product.rating_avg != null && (
                   <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -461,13 +509,15 @@ export default async function StoreProductPage({ params }: { params: Params }) {
         </div>
 
         {/* Reviews */}
-        <div id="reviews">
-          <ReviewsSection
-            reviews={reviews}
-            ratingAvg={product.rating_avg != null ? Number(product.rating_avg) : null}
-            ratingCount={product.rating_count}
-          />
-        </div>
+        {(reviews.length > 0 || product.rating_count > 0) && (
+          <div id="reviews">
+            <ReviewsSection
+              reviews={reviews}
+              ratingAvg={product.rating_avg != null ? Number(product.rating_avg) : null}
+              ratingCount={product.rating_count}
+            />
+          </div>
+        )}
 
         {minVariant && (
           <MobileBuyBar
