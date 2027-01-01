@@ -124,7 +124,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
     ? "Rugged 1000D nylon harness with a matching bungee leash, reinforced control handle, and adjustable fit for medium and large dogs."
     : null;
   const fitNote = isHarnessKit
-    ? "Measure chest girth before ordering. Between sizes, size up — this harness is not suited to dogs under about 8 kg."
+    ? "Measure chest girth. Between sizes? Size up — not for dogs under about 8 kg."
     : null;
   const milosVerdict = isHarnessKit
     ? "A feature-rich walking kit for medium and large dogs, especially when you want a close-control handle and a complete harness-and-leash setup. Measure carefully before choosing a size."
@@ -322,7 +322,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
               />
             </div>
 
-            <div id="size-guide" className="order-10 scroll-mt-6">
+            <div id="size-guide" className="order-5 scroll-mt-6">
               <SizeGuide productSlug={product.slug} />
             </div>
 
@@ -340,7 +340,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
 
           {/* Buy box */}
           <div className="contents lg:flex lg:flex-col lg:sticky lg:top-6 lg:self-start">
-            <div className="order-6 mt-4 flex flex-wrap items-center gap-2 lg:order-1 lg:mt-0">
+            <div className="order-7 mt-4 flex flex-wrap items-center gap-2 lg:order-1 lg:mt-0">
               <Badge variant="honey">
                 <Sparkles className="h-3 w-3" /> Editor&apos;s pick
               </Badge>
@@ -382,7 +382,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
             </div>
 
             {conversionHighlights.length > 0 && (
-              <ul className="order-5 mt-4 grid gap-2">
+              <ul className="order-6 mt-4 grid gap-2">
                 {conversionHighlights.map((highlight) => (
                   <li
                     key={highlight}
@@ -405,7 +405,10 @@ export default async function StoreProductPage({ params }: { params: Params }) {
             )}
 
             {/* Buy box — card-wrapped so right-column sections align */}
-            <div className="order-4 mt-5 rounded-[var(--radius-card)] border-2 border-primary/15 bg-white p-5 shadow-sm">
+            <div
+              id="product-buy-box"
+              className="order-4 mt-5 rounded-[var(--radius-card)] border-2 border-primary/15 bg-white p-5 shadow-sm"
+            >
               <AddToCart
                 productId={product.id}
                 productSlug={product.slug}
@@ -427,7 +430,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
             </div>
 
             {/* Milo's verdict */}
-            <div className="order-8 mt-5 flex gap-3 rounded-[var(--radius-card)] border border-primary/20 bg-primary-soft/50 p-4">
+            <div className="order-9 mt-5 flex gap-3 rounded-[var(--radius-card)] border border-primary/20 bg-primary-soft/50 p-4">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-white">
                 <PawIcon className="h-5 w-5" />
               </span>
@@ -447,7 +450,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
 
             {/* Bundle offer */}
             {bundle && (
-              <div className="order-9 mt-5">
+              <div className="order-10 mt-5">
                 <BundleCard
                   product={product}
                   partner={bundle.partner}
@@ -458,7 +461,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
             )}
 
             {/* Trust row */}
-            <div className="order-7 mt-6 grid grid-cols-3 gap-3 rounded-[var(--radius-card)] border border-border bg-white p-4">
+            <div className="order-8 mt-6 grid grid-cols-3 gap-3 rounded-[var(--radius-card)] border border-border bg-white p-4">
               {[
                 {
                   icon: Truck,

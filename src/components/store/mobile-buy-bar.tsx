@@ -36,6 +36,7 @@ export function MobileBuyBar({
 }) {
   const { addItem } = useCart();
   const [added, setAdded] = useState(false);
+  const [show, setShow] = useState(false);
   const [selected, setSelected] = useState<SelectedVariant>({
     variantId,
     variantLabel,
@@ -54,6 +55,22 @@ export function MobileBuyBar({
     window.addEventListener("mpw-variant-selected", onVariant);
     return () => window.removeEventListener("mpw-variant-selected", onVariant);
   }, []);
+
+  useEffect(() => {
+    const updateVisibility = () => {
+      const buyBox = document.getElementById("product-buy-box");
+      setShow(!buyBox || buyBox.getBoundingClientRect().bottom < 0);
+    };
+    updateVisibility();
+    window.addEventListener("scroll", updateVisibility, { passive: true });
+    window.addEventListener("resize", updateVisibility);
+    return () => {
+      window.removeEventListener("scroll", updateVisibility);
+      window.removeEventListener("resize", updateVisibility);
+    };
+  }, []);
+
+  if (!show) return null;
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white/95 px-4 py-3 backdrop-blur lg:hidden">

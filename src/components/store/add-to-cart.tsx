@@ -248,9 +248,6 @@ export function AddToCart({
                 You save {formatPrice(saleSavingsCents)} vs the regular price
               </p>
             )}
-            <p className="mt-2 text-xs font-medium text-muted-foreground">
-              Free US shipping included · Sale price applies automatically
-            </p>
           </div>
         )}
       </div>
