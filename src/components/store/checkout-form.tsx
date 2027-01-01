@@ -4,27 +4,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/store/format";
+import { calculateCouponDiscountCents } from "@/lib/store/discounts";
+import { trackStoreEvent } from "@/lib/analytics";
 import { useCart } from "./cart-provider";
 import { useBundleDiscount } from "./use-bundle-discount";
+import { useStoreCoupon } from "./use-store-coupon";
+import { CouponBox } from "./coupon-box";
 import { PayPalButtons, paypalEnabled } from "./paypal-buttons";
 import { OrderBump } from "./order-bump";
 import { PostPurchase } from "./post-purchase";
 import { PurchaseTracker } from "./purchase-tracker";
-
-const COUNTRIES = [
-  { code: "US", name: "United States" },
-  { code: "CA", name: "Canada" },
-  { code: "GB", name: "United Kingdom" },
-  { code: "DE", name: "Germany" },
-  { code: "FR", name: "France" },
-  { code: "ES", name: "Spain" },
-  { code: "IT", name: "Italy" },
-  { code: "NL", name: "Netherlands" },
-  { code: "PL", name: "Poland" },
-  { code: "BR", name: "Brazil" },
-  { code: "MX", name: "Mexico" },
-  { code: "AU", name: "Australia" },
-];
 
 interface OrderResult {
   orderNumber: string;
@@ -36,7 +25,8 @@ interface OrderResult {
 
 export function CheckoutForm() {
   const { items, subtotalCents, clear, hydrated } = useCart();
-  const discountCents = useBundleDiscount(items);
+  const rawBundleDiscountCents = useBundleDiscount(items);
+  const { coupon } = useStoreCoupon();
   const [form, setForm] = useState({
     email: "",
     name: "",
@@ -51,10 +41,22 @@ export function CheckoutForm() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<OrderResult | null>(null);
-  const [coupon, setCoupon] = useState("");
   const processingRef = useRef(false);
 
-  const payableCents = Math.max(0, subtotalCents - discountCents);
+  const normalSubtotalCents = items
+    .filter((i) => !i.isBump)
+    .reduce((n, i) => n + i.priceCents * i.quantity, 0);
+  const bumpSubtotalCents = subtotalCents - normalSubtotalCents;
+  const bundleDiscountCents = Math.min(rawBundleDiscountCents, normalSubtotalCents);
+  const couponBaseCents = Math.max(0, normalSubtotalCents - bundleDiscountCents);
+  const couponDiscountCents = coupon
+    ? calculateCouponDiscountCents(coupon, couponBaseCents)
+    : 0;
+  const discountCents = bundleDiscountCents + couponDiscountCents;
+  const payableCents = Math.max(
+    0,
+    normalSubtotalCents - discountCents + bumpSubtotalCents,
+  );
   const shippingCents = 0;
   const totalCents = payableCents + shippingCents;
 
@@ -80,17 +82,54 @@ export function CheckoutForm() {
     };
   }, [form.email, items, subtotalCents, hydrated]);
 
-  const canSubmit = useMemo(
-    () =>
+  // Checkout-start analytics. Deduped per cart composition so refreshing or
+  // editing the form does not inflate the funnel, while changing the cart does.
+  useEffect(() => {
+    if (!hydrated || items.length === 0) return;
+    const fingerprint = items
+      .map((i) => `${i.variantId}:${i.quantity}:${i.priceCents}`)
+      .sort()
+      .join("|");
+    try {
+      if (sessionStorage.getItem("mpw-begin-checkout") === fingerprint) return;
+      sessionStorage.setItem("mpw-begin-checkout", fingerprint);
+    } catch {
+      // Fall through — analytics are best-effort.
+    }
+    trackStoreEvent("begin_checkout", {
+      valueCents: subtotalCents,
+      quantity: items.reduce((n, i) => n + i.quantity, 0),
+      metadata: {
+        items: items.map((i) => ({
+          itemId: i.productSlug,
+          productId: i.productId,
+          variantId: i.variantId,
+          name: i.name,
+          priceCents: i.priceCents,
+          quantity: i.quantity,
+        })),
+      },
+    });
+  }, [hydrated, items, subtotalCents]);
+
+  const canSubmit = useMemo(() => {
+    const phoneDigits = form.phone.replace(/\D/g, "");
+    const phoneFormatValid = /^[+()\-.\s\d]*$/.test(form.phone);
+    return Boolean(
       hydrated &&
-      items.length > 0 &&
-      form.email.includes("@") &&
-      form.name.trim().length > 1 &&
-      form.address1.trim().length > 3 &&
-      form.city.trim().length > 1 &&
-      form.country,
-    [hydrated, items.length, form],
-  );
+        items.length > 0 &&
+        form.email.includes("@") &&
+        form.name.trim().length > 1 &&
+        form.address1.trim().length > 3 &&
+        form.city.trim().length > 1 &&
+        form.province.trim().length > 1 &&
+        /^\d{5}(?:-\d{4})?$/.test(form.zip.trim()) &&
+        form.country === "US" &&
+        phoneDigits.length >= 7 &&
+        phoneFormatValid &&
+        form.phone.trim().length <= 40,
+    );
+  }, [hydrated, items.length, form]);
 
   /** Creates the store order server-side; returns the order number. */
   async function createStoreOrder(): Promise<{
@@ -108,16 +147,16 @@ export function CheckoutForm() {
           address2: form.address2 || undefined,
           city: form.city,
           province: form.province || undefined,
-          zip: form.zip || undefined,
+          zip: form.zip.trim(),
           countryCode: form.country,
-          phone: form.phone || undefined,
+          phone: form.phone,
         },
         items: items.map((i) => ({
           variantId: i.variantId,
           quantity: i.quantity,
           bump: i.isBump === true,
         })),
-        discountCode: coupon.trim() || undefined,
+        discountCode: coupon?.code,
       }),
     });
     const json = await res.json();
@@ -154,6 +193,9 @@ export function CheckoutForm() {
     }
   }
 
+  const orderRef = useRef<{ orderNumber: string; totalCents: number } | null>(null);
+  const orderFingerprintRef = useRef<string | null>(null);
+
   /** PayPal createOrder — store order first, then the paypal order. */
   async function paypalCreateOrder(): Promise<string> {
     if (processingRef.current) throw new Error("already processing");
@@ -162,8 +204,22 @@ export function CheckoutForm() {
       throw new Error("form incomplete");
     }
     setError(null);
-    const order = await createStoreOrder();
-    orderRef.current = order;
+
+    // Reuse the same pending order when a shopper closes the PayPal window
+    // and retries without changing anything. This avoids duplicate checkout
+    // rows and makes payment-start analytics much easier to interpret.
+    const fingerprint = JSON.stringify({
+      form,
+      coupon: coupon?.code ?? null,
+      items: items.map((i) => [i.variantId, i.quantity, i.isBump === true]),
+    });
+    let order = orderRef.current;
+    if (!order || orderFingerprintRef.current !== fingerprint) {
+      order = await createStoreOrder();
+      orderRef.current = order;
+      orderFingerprintRef.current = fingerprint;
+    }
+
     const res = await fetch("/api/store/paypal/create-order", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -173,10 +229,16 @@ export function CheckoutForm() {
     if (!res.ok) {
       throw new Error(json.error ?? "Could not start payment.");
     }
+    trackStoreEvent("payment_start", {
+      valueCents: order.totalCents,
+      couponCode: coupon?.code,
+      metadata: {
+        orderNumber: order.orderNumber,
+        paypalOrderId: json.paypalOrderId,
+      },
+    });
     return json.paypalOrderId as string;
   }
-
-  const orderRef = useRef<{ orderNumber: string; totalCents: number } | null>(null);
 
   async function paypalCapture(paypalOrderId: string) {
     if (!orderRef.current) {
@@ -277,44 +339,105 @@ export function CheckoutForm() {
         <div className="rounded-[var(--radius-card)] border border-border bg-white p-5">
           <h2 className="mb-4 font-bold">Contact</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            <input required className={input} type="email" placeholder="Email address" value={form.email} onChange={set("email")} />
-            <input required className={input} placeholder="Full name" value={form.name} onChange={set("name")} />
+            <input
+              required
+              className={input}
+              type="email"
+              autoComplete="email"
+              placeholder="Email address"
+              value={form.email}
+              onChange={set("email")}
+            />
+            <input
+              required
+              className={input}
+              autoComplete="name"
+              placeholder="Full name"
+              value={form.name}
+              onChange={set("name")}
+            />
           </div>
         </div>
 
         <div className="rounded-[var(--radius-card)] border border-border bg-white p-5">
-          <h2 className="mb-4 font-bold">Shipping address</h2>
+          <h2 className="mb-1 font-bold">Shipping address</h2>
+          <p className="mb-4 text-xs font-medium text-muted-foreground">
+            Currently shipping to United States addresses only.
+          </p>
           <div className="grid gap-3">
-            <input required className={input} placeholder="Address line 1" value={form.address1} onChange={set("address1")} />
-            <input className={input} placeholder="Address line 2 (optional)" value={form.address2} onChange={set("address2")} />
+            <input
+              required
+              className={input}
+              autoComplete="shipping address-line1"
+              placeholder="Address line 1"
+              value={form.address1}
+              onChange={set("address1")}
+            />
+            <input
+              className={input}
+              autoComplete="shipping address-line2"
+              placeholder="Address line 2 (optional)"
+              value={form.address2}
+              onChange={set("address2")}
+            />
             <div className="grid gap-3 sm:grid-cols-2">
-              <input required className={input} placeholder="City" value={form.city} onChange={set("city")} />
-              <input className={input} placeholder="State / Province" value={form.province} onChange={set("province")} />
+              <input
+                required
+                className={input}
+                autoComplete="shipping address-level2"
+                placeholder="City"
+                value={form.city}
+                onChange={set("city")}
+              />
+              <input
+                required
+                className={input}
+                autoComplete="shipping address-level1"
+                placeholder="State"
+                value={form.province}
+                onChange={set("province")}
+              />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <input className={input} placeholder="ZIP / Postal code" value={form.zip} onChange={set("zip")} />
-              <select className={input} value={form.country} onChange={set("country")}>
-                {COUNTRIES.map((c) => (
-                  <option key={c.code} value={c.code}>{c.name}</option>
-                ))}
-              </select>
+              <input
+                required
+                className={input}
+                autoComplete="shipping postal-code"
+                placeholder="ZIP code"
+                value={form.zip}
+                onChange={set("zip")}
+              />
+              <input
+                className={`${input} bg-muted/50 text-muted-foreground`}
+                value="United States"
+                readOnly
+                aria-label="Country"
+                autoComplete="shipping country"
+              />
             </div>
-            <input className={input} placeholder="Phone (optional)" value={form.phone} onChange={set("phone")} />
+            <input
+              required
+              className={input}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="Phone number (required for delivery)"
+              value={form.phone}
+              onChange={set("phone")}
+            />
+            <p className="-mt-1 text-xs text-muted-foreground">
+              The carrier may need your phone number for delivery exceptions.
+            </p>
           </div>
         </div>
 
         <OrderBump />
 
         <div className="rounded-[var(--radius-card)] border border-border bg-white p-5">
-          <h2 className="mb-2 font-bold">Discount code</h2>
-          <input
-            className={input}
-            placeholder="e.g. WELCOME10"
-            value={coupon}
-            onChange={(e) => setCoupon(e.target.value.toUpperCase())}
-          />
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            Subscribers get 10% off with WELCOME10 — stacks with bundle deals.
+          <h2 className="mb-3 font-bold">Discount code</h2>
+          <CouponBox />
+          <p className="mt-2 text-xs text-muted-foreground">
+            Apply a valid code before paying — the order total updates immediately.
           </p>
         </div>
 
@@ -336,7 +459,7 @@ export function CheckoutForm() {
         </div>
       </div>
 
-      <div className="h-fit rounded-[var(--radius-card)] border border-border bg-white p-5">
+      <div className="h-fit rounded-[var(--radius-card)] border-2 border-primary/15 bg-white p-5 shadow-sm lg:sticky lg:top-6">
         <h2 className="font-bold">Order summary</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {items.map((i) => (
@@ -359,17 +482,29 @@ export function CheckoutForm() {
             <dt className="text-muted-foreground">Subtotal</dt>
             <dd>{formatPrice(subtotalCents)}</dd>
           </div>
-          {discountCents > 0 && (
+          {bundleDiscountCents > 0 && (
             <div className="flex justify-between text-primary">
               <dt className="font-medium">Bundle savings</dt>
-              <dd className="font-semibold">−{formatPrice(discountCents)}</dd>
+              <dd className="font-semibold">−{formatPrice(bundleDiscountCents)}</dd>
+            </div>
+          )}
+          {couponDiscountCents > 0 && coupon && (
+            <div className="flex justify-between text-primary">
+              <dt className="font-medium">Coupon {coupon.code}</dt>
+              <dd className="font-semibold">−{formatPrice(couponDiscountCents)}</dd>
             </div>
           )}
           <div className="flex justify-between">
             <dt className="text-muted-foreground">Shipping</dt>
             <dd>{shippingCents === 0 ? "Free" : formatPrice(shippingCents)}</dd>
           </div>
-          <div className="flex justify-between text-base font-bold">
+          {discountCents > 0 && (
+            <div className="flex justify-between rounded-lg bg-primary-soft/60 px-2 py-1.5 text-primary">
+              <dt className="font-bold">You save</dt>
+              <dd className="font-black">{formatPrice(discountCents)}</dd>
+            </div>
+          )}
+          <div className="flex justify-between border-t border-border pt-2 text-base font-bold">
             <dt>Total</dt>
             <dd>{formatPrice(totalCents)}</dd>
           </div>
@@ -394,6 +529,10 @@ export function CheckoutForm() {
                 Confirming your payment…
               </p>
             )}
+            <p className="mt-3 text-center text-xs leading-relaxed text-muted-foreground">
+              Secure PayPal checkout · PayPal balance, bank, or major cards ·
+              Buyer Protection included
+            </p>
           </div>
         ) : (
           <Button type="submit" size="lg" className="mt-4 w-full" disabled={!canSubmit || submitting}>

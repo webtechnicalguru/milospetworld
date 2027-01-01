@@ -85,7 +85,7 @@ export function StoreFooter({
           </h3>
           <ul className="mt-4 space-y-3 text-sm">
             {[
-              { icon: Truck, text: "7–12 day worldwide shipping" },
+              { icon: Truck, text: "US shipping — free on every order" },
               { icon: ShieldCheck, text: "Secure checkout & buyer protection" },
               { icon: RotateCcw, text: "30-day returns, no questions" },
             ].map(({ icon: Icon, text }) => (

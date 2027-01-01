@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createStoreServiceClient } from "@/lib/store/db";
+import {
+  calculateCouponDiscountCents,
+  getStoreCoupon,
+} from "@/lib/store/discounts";
 import { isSupabaseConfigured } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
@@ -14,10 +18,16 @@ const bodySchema = z.object({
     address1: z.string().min(4).max(300),
     address2: z.string().max(300).optional(),
     city: z.string().min(1).max(120),
-    province: z.string().max(120).optional(),
-    zip: z.string().max(30).optional(),
-    countryCode: z.string().length(2),
-    phone: z.string().max(40).optional(),
+    province: z.string().min(2).max(120),
+    zip: z
+      .string()
+      .regex(/^\d{5}(?:-\d{4})?$/, "Enter a valid US ZIP code"),
+    countryCode: z.literal("US"),
+    phone: z
+      .string()
+      .min(7)
+      .max(40)
+      .regex(/^[+()\-.\s\d]+$/, "Invalid phone number"),
   }),
   items: z
     .array(
@@ -99,6 +109,7 @@ export async function POST(request: Request) {
           cj_vid: string;
           label: string | null;
           price_cents: number;
+          stock: number | null;
           bump_price_cents: number | null;
           store_products: { id: string; name: string; status: string };
         }
@@ -106,6 +117,12 @@ export async function POST(request: Request) {
     if (!v || v.store_products.status !== "active") {
       return NextResponse.json(
         { error: "One of the items is no longer available." },
+        { status: 409 },
+      );
+    }
+    if ((v.stock ?? 1) < item.quantity) {
+      return NextResponse.json(
+        { error: `${v.store_products.name} does not have enough stock for that quantity.` },
         { status: 409 },
       );
     }
@@ -169,12 +186,16 @@ export async function POST(request: Request) {
     discountCents = Math.min(discountCents, discountable);
   }
 
-  // Coupon codes — currently WELCOME10 (newsletter signup) = 10% off the
-  // post-bundle subtotal. Case-insensitive; unknown codes are ignored.
+  // Coupon codes are normalized in src/lib/store/discounts.ts so the client
+  // preview and this authoritative server calculation cannot drift apart.
   let couponCode: string | null = null;
-  if (discountCode?.trim().toUpperCase() === "WELCOME10") {
-    couponCode = "WELCOME10";
-    discountCents += Math.round(((discountable - discountCents) * 10) / 100);
+  const coupon = getStoreCoupon(discountCode);
+  if (coupon) {
+    couponCode = coupon.code;
+    discountCents += calculateCouponDiscountCents(
+      coupon,
+      discountable - discountCents,
+    );
   }
   discountCents = Math.min(discountCents, discountable);
 

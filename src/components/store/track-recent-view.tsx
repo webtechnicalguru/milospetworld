@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { trackStoreEvent } from "@/lib/analytics";
 
 const KEY = "mpw-recent-products";
 const MAX = 8;
@@ -10,6 +11,8 @@ export type RecentProduct = {
   name: string;
   imageUrl: string | null;
   priceCents: number;
+  productId?: string;
+  variantId?: string;
 };
 
 /** Records the viewed product in localStorage (call on every PDP). */
@@ -26,6 +29,15 @@ export function TrackRecentView({ product }: { product: RecentProduct }) {
     } catch {
       // storage unavailable — ignore
     }
+
+    trackStoreEvent("view_item", {
+      productSlug: product.slug,
+      productId: product.productId,
+      variantId: product.variantId,
+      valueCents: product.priceCents,
+      quantity: 1,
+      metadata: { itemName: product.name },
+    });
   }, [product]);
   return null;
 }

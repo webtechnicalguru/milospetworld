@@ -53,14 +53,14 @@ const GUIDES: Record<string, Guide> = {
   "pet-harness-luxury-dog-leash-set-chest-dog-nylon-camouflage--066496": {
     title: "Size guide",
     intro:
-      "Measure the widest part of your dog's chest, just behind the front legs. Between sizes? Size up — straps are fully adjustable.",
+      "Measure both points shown in the supplier chart before ordering. Chest girth is the wider measurement around the body, just behind the front legs. Between sizes? Size up — the straps adjust.",
     table: {
-      headers: ["Size", "Chest", "Neck", "Weight"],
+      headers: ["Size", "Front chest / neck", "Chest girth", "Back length"],
       rows: [
-        ["S", "50–78 cm / 20–31 in", "35–53 cm / 14–21 in", "8–16 kg / 18–35 lb"],
-        ["M", "55–83 cm / 22–33 in", "40–55 cm / 16–22 in", "14–23 kg / 30–50 lb"],
-        ["L", "60–93 cm / 24–37 in", "45–73 cm / 18–29 in", "20–36 kg / 45–80 lb"],
-        ["XL", "66–106 cm / 26–42 in", "50–78 cm / 20–31 in", "34–61 kg / 75–135 lb"],
+        ["S", "40–68 cm / 16–27 in", "62–84 cm / 24–33 in", "21.5 cm / 8.5 in"],
+        ["M", "62–80 cm / 24–31 in", "77–99 cm / 30–39 in", "25 cm / 9.8 in"],
+        ["L", "68–105 cm / 27–41 in", "87–115 cm / 34–45 in", "28 cm / 11 in"],
+        ["XL", "74–112 cm / 29–44 in", "93–122 cm / 37–48 in", "32 cm / 12.6 in"],
       ],
     },
     breeds: [

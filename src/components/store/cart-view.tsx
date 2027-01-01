@@ -3,13 +3,17 @@
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui/button";
 import { formatPrice } from "@/lib/store/format";
+import { calculateCouponDiscountCents } from "@/lib/store/discounts";
 import { useCart } from "./cart-provider";
 import { useBundleDiscount } from "./use-bundle-discount";
+import { useStoreCoupon } from "./use-store-coupon";
+import { CouponBox } from "./coupon-box";
 import { CartUpsell } from "./cart-upsell";
 
 export function CartView() {
   const { items, subtotalCents, setQuantity, removeItem, hydrated } = useCart();
-  const discountCents = useBundleDiscount(items);
+  const rawBundleDiscountCents = useBundleDiscount(items);
+  const { coupon } = useStoreCoupon();
 
   if (!hydrated) {
     return <p className="text-muted-foreground">Loading cart…</p>;
@@ -29,7 +33,22 @@ export function CartView() {
     );
   }
 
-  const payableCents = Math.max(0, subtotalCents - discountCents);
+  const normalSubtotalCents = items
+    .filter((i) => !i.isBump)
+    .reduce((n, i) => n + i.priceCents * i.quantity, 0);
+  const bumpSubtotalCents = subtotalCents - normalSubtotalCents;
+  const bundleDiscountCents = Math.min(rawBundleDiscountCents, normalSubtotalCents);
+  const couponDiscountCents = coupon
+    ? calculateCouponDiscountCents(
+        coupon,
+        Math.max(0, normalSubtotalCents - bundleDiscountCents),
+      )
+    : 0;
+  const discountCents = bundleDiscountCents + couponDiscountCents;
+  const payableCents = Math.max(
+    0,
+    normalSubtotalCents - discountCents + bumpSubtotalCents,
+  );
   const shippingCents = 0;
 
   return (
@@ -103,17 +122,26 @@ export function CartView() {
         ))}
       </div>
 
-      <div className="h-fit rounded-[var(--radius-card)] border border-border bg-white p-5">
+      <div className="h-fit rounded-[var(--radius-card)] border border-border bg-white p-5 lg:sticky lg:top-6">
         <h2 className="font-bold">Order summary</h2>
-        <dl className="mt-4 space-y-2 text-sm">
+        <div className="mt-3">
+          <CouponBox compact />
+        </div>
+        <dl className="mt-4 space-y-2 border-t border-border pt-3 text-sm">
           <div className="flex justify-between">
             <dt className="text-muted-foreground">Subtotal</dt>
             <dd className="font-medium">{formatPrice(subtotalCents)}</dd>
           </div>
-          {discountCents > 0 && (
+          {bundleDiscountCents > 0 && (
             <div className="flex justify-between text-primary">
               <dt className="font-medium">Bundle savings</dt>
-              <dd className="font-semibold">−{formatPrice(discountCents)}</dd>
+              <dd className="font-semibold">−{formatPrice(bundleDiscountCents)}</dd>
+            </div>
+          )}
+          {couponDiscountCents > 0 && coupon && (
+            <div className="flex justify-between text-primary">
+              <dt className="font-medium">Coupon {coupon.code}</dt>
+              <dd className="font-semibold">−{formatPrice(couponDiscountCents)}</dd>
             </div>
           )}
           <div className="flex justify-between">
@@ -122,6 +150,12 @@ export function CartView() {
               {shippingCents === 0 ? "Free" : formatPrice(shippingCents)}
             </dd>
           </div>
+          {discountCents > 0 && (
+            <div className="flex justify-between rounded-lg bg-primary-soft/60 px-2 py-1.5 text-primary">
+              <dt className="font-bold">You save</dt>
+              <dd className="font-black">{formatPrice(discountCents)}</dd>
+            </div>
+          )}
           <div className="flex justify-between border-t border-border pt-2 text-base font-bold">
             <dt>Total</dt>
             <dd>{formatPrice(payableCents + shippingCents)}</dd>
@@ -134,7 +168,7 @@ export function CartView() {
           Checkout
         </Link>
         <p className="mt-3 text-center text-xs text-muted-foreground">
-          Secure checkout · Cards, Apple Pay &amp; more
+          Secure checkout · PayPal, cards &amp; buyer protection
         </p>
       </div>
     </div>

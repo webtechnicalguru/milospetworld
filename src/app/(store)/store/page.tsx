@@ -32,8 +32,8 @@ export const dynamic = "force-static";
 export const revalidate = 3600;
 
 const TRUST = [
-  { icon: Truck, title: "Fast shipping", text: "7–12 days worldwide" },
-  { icon: ShieldCheck, title: "Secure checkout", text: "Cards, Apple Pay & PayPal" },
+  { icon: Truck, title: "Fast shipping", text: "free US shipping on every order" },
+  { icon: ShieldCheck, title: "Secure checkout", text: "Cards & PayPal" },
   { icon: RotateCcw, title: "30-day returns", text: "Hassle-free refunds" },
   { icon: BadgeCheck, title: "Vetted picks", text: "Researched by our editors" },
 ];

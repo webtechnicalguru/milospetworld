@@ -1,12 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useCart } from "./cart-provider";
 import { formatPrice } from "@/lib/store/format";
 import { buttonClasses } from "@/components/ui/button";
 
-/** Sticky bottom buy bar — mobile only. Uses the default (first in-stock) variant. */
+type SelectedVariant = {
+  variantId: string;
+  variantLabel: string | null;
+  priceCents: number;
+  imageUrl: string | null;
+};
+
+/** Sticky bottom buy bar — mobile only. Follows the variant selected above. */
 export function MobileBuyBar({
   productId,
   productSlug,
@@ -26,13 +33,37 @@ export function MobileBuyBar({
 }) {
   const { addItem } = useCart();
   const [added, setAdded] = useState(false);
+  const [selected, setSelected] = useState<SelectedVariant>({
+    variantId,
+    variantLabel,
+    priceCents,
+    imageUrl,
+  });
+
+  useEffect(() => {
+    const onVariant = (e: Event) => {
+      const detail = (e as CustomEvent<SelectedVariant>).detail;
+      if (!detail?.variantId) return;
+      setSelected(detail);
+      setAdded(false);
+    };
+    window.addEventListener("mpw-variant-selected", onVariant);
+    return () => window.removeEventListener("mpw-variant-selected", onVariant);
+  }, []);
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
       <div className="mx-auto flex max-w-3xl items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-charcoal">{productName}</p>
-          <p className="text-sm font-semibold text-primary">{formatPrice(priceCents)}</p>
+          <p className="truncate text-sm font-semibold text-primary">
+            {formatPrice(selected.priceCents)}
+            {selected.variantLabel ? (
+              <span className="ml-1 text-xs font-medium text-muted-foreground">
+                · {selected.variantLabel}
+              </span>
+            ) : null}
+          </p>
         </div>
         {added ? (
           <>
@@ -52,13 +83,13 @@ export function MobileBuyBar({
             className={buttonClasses({ size: "lg", className: "shrink-0" })}
             onClick={() => {
               addItem({
-                variantId,
+                variantId: selected.variantId,
                 productId,
                 productSlug,
                 name: productName,
-                variantLabel,
-                priceCents,
-                imageUrl,
+                variantLabel: selected.variantLabel,
+                priceCents: selected.priceCents,
+                imageUrl: selected.imageUrl,
               });
               setAdded(true);
             }}

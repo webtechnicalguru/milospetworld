@@ -26,9 +26,14 @@ import {
   ShieldCheck,
   RotateCcw,
   Sparkles,
+  CheckCircle2,
 } from "lucide-react";
 
 export const revalidate = 3600;
+
+const US_WAREHOUSE_FAST_SLUGS = new Set([
+  "pet-harness-luxury-dog-leash-set-chest-dog-nylon-camouflage--066496",
+]);
 
 export async function generateStaticParams() {
   try {
@@ -114,6 +119,12 @@ export default async function StoreProductPage({ params }: { params: Params }) {
     product.variants.find((v) => (v.stock ?? 1) > 0) ?? product.variants[0];
   const inStock = product.variants.some((v) => (v.stock ?? 1) > 0);
   const canonical = `https://shop.milospetworld.com/product/${product.slug}`;
+  const fastUsWarehouse = US_WAREHOUSE_FAST_SLUGS.has(product.slug);
+  const transitMinDays = fastUsWarehouse ? 3 : 7;
+  const transitMaxDays = fastUsWarehouse ? 5 : 12;
+  const shippingSummary = fastUsWarehouse
+    ? "Ships from a US warehouse — typically 3–5 business days after dispatch"
+    : "Typically arrives in 7–12 business days after dispatch";
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -155,8 +166,8 @@ export default async function StoreProductPage({ params }: { params: Params }) {
           },
           transitTime: {
             "@type": "QuantitativeValue",
-            minValue: 7,
-            maxValue: 12,
+            minValue: transitMinDays,
+            maxValue: transitMaxDays,
             unitCode: "DAY",
           },
         },
@@ -221,7 +232,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
   const faqs = [
     {
       q: "How long does shipping take?",
-      a: "Orders dispatch within 24–48 hours and typically arrive in 7–12 business days. Tracking is emailed once your order ships.",
+      a: `Orders dispatch within 24–48 hours. ${shippingSummary}. Tracking is emailed once your order ships.`,
     },
     {
       q: "What is your return policy?",
@@ -247,6 +258,19 @@ export default async function StoreProductPage({ params }: { params: Params }) {
     })),
   };
 
+  const conversionHighlights =
+    product.slug ===
+    "pet-harness-luxury-dog-leash-set-chest-dog-nylon-camouflage--066496"
+      ? [
+          "US warehouse — delivery typically 3–5 business days after dispatch",
+          "Complete harness-and-bungee-leash walking kit",
+          "Rugged 1000D nylon tactical vest construction",
+          "Reinforced top handle for close control in traffic or training",
+          "MOLLE and hook-and-loop panels for compatible pouches or patches",
+          "Adjustable fit across four sizes and four colors",
+        ]
+      : [];
+
   return (
     <Section className="pb-24 lg:pb-0">
       <script
@@ -267,6 +291,8 @@ export default async function StoreProductPage({ params }: { params: Params }) {
           name: product.name,
           imageUrl: product.images?.[0] ?? null,
           priceCents: minVariant?.price_cents ?? 0,
+          productId: product.id,
+          variantId: minVariant?.id,
         }}
       />
       <Container>
@@ -282,23 +308,12 @@ export default async function StoreProductPage({ params }: { params: Params }) {
         />
 
         <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-2">
-          {/* Gallery + description stacked in the left column */}
           <div>
             <ProductGallery
               images={product.images}
               videos={product.videos}
               name={product.name}
             />
-            {descriptionParagraphs.length > 0 && (
-              <section className="mt-6 rounded-[var(--radius-card)] border border-border bg-white p-6">
-                <h2 className="text-base font-bold text-charcoal">Description</h2>
-                <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
-                  {descriptionParagraphs.map((p, i) => (
-                    <p key={i}>{p}</p>
-                  ))}
-                </div>
-              </section>
-            )}
           </div>
 
           {/* Buy box */}
@@ -322,8 +337,22 @@ export default async function StoreProductPage({ params }: { params: Params }) {
             </Heading>
 
             <p className="mt-2 text-sm text-muted-foreground">
-              Sold and fulfilled by Milo&apos;s Pet World · Ships worldwide
+              Sold and fulfilled by Milo&apos;s Pet World · Ships to US addresses
             </p>
+
+            {conversionHighlights.length > 0 && (
+              <ul className="mt-4 grid gap-2">
+                {conversionHighlights.map((highlight) => (
+                  <li
+                    key={highlight}
+                    className="flex items-start gap-2 text-sm font-medium text-charcoal"
+                  >
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <span>{highlight}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
 
             {product.rating_count > 0 && product.rating_avg != null && (
               <a href="#reviews" className="mt-3 inline-flex items-center gap-2">
@@ -335,7 +364,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
             )}
 
             {/* Buy box — card-wrapped so right-column sections align */}
-            <div className="mt-5 rounded-[var(--radius-card)] border border-border bg-white p-5">
+            <div className="mt-5 rounded-[var(--radius-card)] border-2 border-primary/15 bg-white p-5 shadow-sm">
               <AddToCart
                 productId={product.id}
                 productSlug={product.slug}
@@ -391,7 +420,10 @@ export default async function StoreProductPage({ params }: { params: Params }) {
             {/* Trust row */}
             <div className="mt-6 grid grid-cols-3 gap-3 rounded-[var(--radius-card)] border border-border bg-white p-4">
               {[
-                { icon: Truck, label: "7–12 day shipping" },
+                {
+                  icon: Truck,
+                  label: fastUsWarehouse ? "3–5 day US shipping" : "7–12 day US shipping",
+                },
                 { icon: ShieldCheck, label: "Secure checkout" },
                 { icon: RotateCcw, label: "30-day returns" },
               ].map(({ icon: Icon, label }) => (
@@ -405,13 +437,24 @@ export default async function StoreProductPage({ params }: { params: Params }) {
           </div>
         </div>
 
+        {descriptionParagraphs.length > 0 && (
+          <section className="mt-8 rounded-[var(--radius-card)] border border-border bg-white p-6">
+            <h2 className="text-base font-bold text-charcoal">Description</h2>
+            <div className="mt-3 grid gap-3 text-sm leading-relaxed text-muted-foreground lg:grid-cols-2">
+              {descriptionParagraphs.map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Detail sections — 2-col grid, equal-height cards, no accordions */}
         <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <section className="rounded-[var(--radius-card)] border border-border bg-white p-6">
             <h2 className="text-base font-bold text-charcoal">Shipping &amp; delivery</h2>
             <ul className="mt-3 list-inside list-disc space-y-1.5 text-sm leading-relaxed text-muted-foreground">
               <li>Orders are dispatched within 24–48 hours.</li>
-              <li>Delivery typically takes 7–12 business days worldwide.</li>
+              <li>{shippingSummary}.</li>
               <li>Free standard shipping on every order.</li>
               <li>You&apos;ll receive tracking by email once your order ships.</li>
             </ul>

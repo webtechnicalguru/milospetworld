@@ -5,7 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/store/format";
+import { calculateCouponDiscountCents } from "@/lib/store/discounts";
+import { trackStoreEvent } from "@/lib/analytics";
 import { useCart } from "./cart-provider";
+import { useStoreCoupon } from "./use-store-coupon";
 
 interface VariantOption {
   id: string;
@@ -33,7 +36,11 @@ export function AddToCart({
 }) {
   const router = useRouter();
   const { addItem } = useCart();
-  const [variantId, setVariantIdState] = useState(variants[0]?.id ?? "");
+  const { coupon } = useStoreCoupon();
+  const [variantId, setVariantIdState] = useState(
+    () =>
+      variants.find((v) => (v.stock ?? 1) > 0)?.id ?? variants[0]?.id ?? "",
+  );
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [showAddedModal, setShowAddedModal] = useState(false);
@@ -46,11 +53,28 @@ export function AddToCart({
       window.dispatchEvent(
         new CustomEvent("mpw-variant-image", { detail: v?.imageUrl ?? null }),
       );
+      if (v) {
+        window.dispatchEvent(
+          new CustomEvent("mpw-variant-selected", {
+            detail: {
+              variantId: v.id,
+              variantLabel: v.label,
+              priceCents: v.priceCents,
+              imageUrl: v.imageUrl ?? fallbackImageUrl,
+            },
+          }),
+        );
+      }
     }
   }
 
   const variant = variants.find((v) => v.id === variantId) ?? variants[0];
   const outOfStock = variant ? (variant.stock ?? 1) <= 0 : true;
+  const couponUnitDiscountCents =
+    coupon && variant ? calculateCouponDiscountCents(coupon, variant.priceCents) : 0;
+  const couponUnitPriceCents = variant
+    ? Math.max(0, variant.priceCents - couponUnitDiscountCents)
+    : 0;
 
   useEffect(() => {
     if (!showAddedModal) return;
@@ -67,6 +91,39 @@ export function AddToCart({
   const optionKeys = Array.from(
     new Set(variants.flatMap((v) => Object.keys(v.options ?? {}))),
   );
+
+  /**
+   * Select one option while preserving the shopper's other dimensions. The
+   * naive "first matching variant" approach resets Size when Color changes
+   * (and vice versa), making some combinations effectively impossible.
+   */
+  function selectOption(key: string, choice: string) {
+    const wanted: Record<string, string | undefined> = {};
+    for (const k of optionKeys) wanted[k] = variant?.options?.[k];
+    wanted[key] = choice;
+
+    const exact = variants.find((v) =>
+      optionKeys.every((k) => v.options?.[k] === wanted[k]),
+    );
+    if (exact) {
+      setVariantId(exact.id);
+      return;
+    }
+
+    const fallback = variants.find((v) => v.options?.[key] === choice);
+    if (fallback) setVariantId(fallback.id);
+  }
+
+  function choiceAvailable(key: string, choice: string): boolean {
+    return variants.some((v) => {
+      if ((v.stock ?? 1) <= 0 || v.options?.[key] !== choice) return false;
+      return optionKeys.every((other) => {
+        if (other === key) return true;
+        const selected = variant?.options?.[other];
+        return !selected || v.options?.[other] === selected;
+      });
+    });
+  }
 
   function doAdd() {
     if (!variant || outOfStock) return;
@@ -118,18 +175,11 @@ export function AddToCart({
                   <select
                     id={`opt-${key}`}
                     value={variant?.options?.[key] ?? ""}
-                    onChange={(e) => {
-                      const match = variants.find(
-                        (v) => v.options?.[key] === e.target.value,
-                      );
-                      if (match) setVariantId(match.id);
-                    }}
+                    onChange={(e) => selectOption(key, e.target.value)}
                     className="h-11 w-full rounded-[var(--radius-control)] border border-border bg-white px-3 text-sm font-medium text-charcoal outline-none focus:border-primary"
                   >
                     {choices.map((choice) => {
-                      const available = variants.some(
-                        (v) => v.options?.[key] === choice,
-                      );
+                      const available = choiceAvailable(key, choice);
                       return (
                         <option key={choice} value={choice} disabled={!available}>
                           {choice}
@@ -148,16 +198,15 @@ export function AddToCart({
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {choices.map((choice) => {
-                    const matching = variants.find(
-                      (v) => v.options?.[key] === choice,
-                    );
+                    const available = choiceAvailable(key, choice);
                     const active = variant?.options?.[key] === choice;
                     return (
                       <button
                         key={choice}
                         type="button"
-                        disabled={!matching}
-                        onClick={() => matching && setVariantId(matching.id)}
+                        disabled={!available}
+                        aria-pressed={active}
+                        onClick={() => selectOption(key, choice)}
                         className={`rounded-[var(--radius-control)] border px-3 py-1.5 text-sm font-medium transition ${
                           active
                             ? "border-primary bg-primary text-white"
@@ -220,6 +269,12 @@ export function AddToCart({
           </div>
         ))}
 
+      {variant?.label && (
+        <p aria-live="polite" className="text-xs font-medium text-muted-foreground">
+          Selected: <span className="font-bold text-charcoal">{variant.label}</span>
+        </p>
+      )}
+
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center rounded-[var(--radius-control)] border border-border bg-white">
           <button
@@ -242,16 +297,34 @@ export function AddToCart({
         </div>
 
         <div>
-          <p className="text-2xl font-bold text-charcoal">
-            {variant ? formatPrice(variant.priceCents) : "—"}
-          </p>
-          {variant?.compareAtCents && variant.compareAtCents > variant.priceCents && (
-            <p className="text-sm text-muted-foreground">
-              <span className="line-through">{formatPrice(variant.compareAtCents)}</span>
-              <span className="ml-1.5 font-semibold text-honey">
-                Save {Math.round((1 - variant.priceCents / variant.compareAtCents) * 100)}%
-              </span>
-            </p>
+          {variant && coupon && couponUnitDiscountCents > 0 ? (
+            <>
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <p className="text-3xl font-black tracking-tight text-primary">
+                  {formatPrice(couponUnitPriceCents)}
+                </p>
+                <p className="text-sm font-medium text-muted-foreground line-through">
+                  {formatPrice(variant.priceCents)}
+                </p>
+              </div>
+              <p className="mt-1 inline-flex rounded-full bg-primary-soft px-2 py-0.5 text-xs font-bold text-primary">
+                {coupon.code} applied — save {formatPrice(couponUnitDiscountCents)}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-2xl font-bold text-charcoal">
+                {variant ? formatPrice(variant.priceCents) : "—"}
+              </p>
+              {variant?.compareAtCents && variant.compareAtCents > variant.priceCents && (
+                <p className="text-sm text-muted-foreground">
+                  <span className="line-through">{formatPrice(variant.compareAtCents)}</span>
+                  <span className="ml-1.5 font-semibold text-honey">
+                    Save {Math.round((1 - variant.priceCents / variant.compareAtCents) * 100)}%
+                  </span>
+                </p>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -271,6 +344,16 @@ export function AddToCart({
           className="flex-1"
           disabled={!variant || outOfStock}
           onClick={() => {
+            if (variant) {
+              trackStoreEvent("buy_now", {
+                productSlug,
+                productId,
+                variantId: variant.id,
+                valueCents: variant.priceCents * qty,
+                quantity: qty,
+                metadata: { itemName: productName, variantLabel: variant.label },
+              });
+            }
             doAdd();
             router.push("/store/checkout");
           }}
@@ -285,7 +368,11 @@ export function AddToCart({
             In stock — ready to ship
           </p>
           <p className="text-xs text-muted-foreground">
-            Ships in 7–12 days · Free shipping on every order · 30-day returns
+            {productSlug ===
+            "pet-harness-luxury-dog-leash-set-chest-dog-nylon-camouflage--066496"
+              ? "US warehouse · typically 3–5 business days after dispatch"
+              : "Ships in 7–12 business days"}{" "}
+            · Free US shipping · 30-day returns
           </p>
         </div>
       )}

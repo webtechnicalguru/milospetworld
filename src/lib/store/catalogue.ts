@@ -44,7 +44,8 @@ export async function listStoreProducts(opts?: {
   if (error) throw error;
   const mapped = (data ?? []).map((row: Record<string, unknown>) => {
     const variants = (row.store_variants as StoreVariant[] | null) ?? [];
-    const prices = variants.map((v) => v.price_cents).filter(Boolean);
+    const inStockVariants = variants.filter((v) => (v.stock ?? 1) > 0);
+    const prices = inStockVariants.map((v) => v.price_cents).filter(Boolean);
     const { store_variants: _v1, ...product } = row;
     void _v1;
     return {
@@ -52,7 +53,9 @@ export async function listStoreProducts(opts?: {
       variants,
       from_price_cents: prices.length ? Math.min(...prices) : 0,
     };
-  });
+  }).filter((product) =>
+    product.variants.some((variant) => (variant.stock ?? 1) > 0),
+  );
   if (opts?.sort === "price-asc" || opts?.sort === "price-desc") {
     const dir = opts.sort === "price-asc" ? 1 : -1;
     mapped.sort((a, b) => dir * (a.from_price_cents - b.from_price_cents));
@@ -75,12 +78,17 @@ export async function getStoreProductBySlug(
   if (!data) return null;
   const row = data as Record<string, unknown>;
   const variants = (row.store_variants as StoreVariant[] | null) ?? [];
-  const prices = variants.map((v) => v.price_cents).filter(Boolean);
+  const prices = variants
+    .filter((v) => (v.stock ?? 1) > 0)
+    .map((v) => v.price_cents)
+    .filter(Boolean);
   const { store_variants: _v2, ...product } = row;
   void _v2;
   return {
     ...(product as unknown as StoreProduct),
-    variants: variants.sort((a, b) => a.price_cents - b.price_cents),
+    variants: variants.sort(
+      (a, b) => a.price_cents - b.price_cents || a.cj_vid.localeCompare(b.cj_vid),
+    ),
     from_price_cents: prices.length ? Math.min(...prices) : 0,
   };
 }
@@ -141,12 +149,17 @@ async function getStoreProductBySlugOrId(
   if (error || !data) return null;
   const row = data as Record<string, unknown>;
   const variants = (row.store_variants as StoreVariant[] | null) ?? [];
-  const prices = variants.map((v) => v.price_cents).filter(Boolean);
+  const prices = variants
+    .filter((v) => (v.stock ?? 1) > 0)
+    .map((v) => v.price_cents)
+    .filter(Boolean);
   const { store_variants: _v, ...product } = row;
   void _v;
   return {
     ...(product as unknown as StoreProduct),
-    variants: variants.sort((a, b) => a.price_cents - b.price_cents),
+    variants: variants.sort(
+      (a, b) => a.price_cents - b.price_cents || a.cj_vid.localeCompare(b.cj_vid),
+    ),
     from_price_cents: prices.length ? Math.min(...prices) : 0,
   };
 }

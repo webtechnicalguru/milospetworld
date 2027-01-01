@@ -18,10 +18,10 @@ const SECTIONS = [
     title: "Shipping",
     points: [
       "Orders are dispatched within 24–48 hours, Monday–Saturday.",
-      "Standard delivery typically takes 7–12 business days worldwide.",
+      "Standard delivery typically takes 3–12 business days, depending on the product warehouse.",
       "Free standard shipping on every order — delivery cost is already included in our product prices.",
       "You'll receive a tracking email as soon as your order ships.",
-      "We ship to the US, Canada, UK, EU, Australia, Mexico, and Brazil.",
+      "We currently ship to United States addresses only.",
     ],
   },
   {

@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import type { CartLine } from "@/lib/store/types";
+import { trackStoreEvent } from "@/lib/analytics";
 
 const STORAGE_KEY = "mpw-store-cart-v2";
 
@@ -63,6 +64,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addItem = useCallback(
     (line: Omit<CartLine, "quantity">, quantity = 1) => {
+      trackStoreEvent("add_to_cart", {
+        productSlug: line.productSlug,
+        productId: line.productId,
+        variantId: line.variantId,
+        valueCents: line.priceCents * quantity,
+        quantity,
+        metadata: {
+          itemName: line.name,
+          variantLabel: line.variantLabel,
+          isBump: line.isBump === true,
+        },
+      });
       setItems((prev) => {
         const idx = prev.findIndex((i) => i.variantId === line.variantId);
         if (idx >= 0) {
@@ -80,6 +93,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addItems = useCallback(
     (lines: Omit<CartLine, "quantity">[], quantity = 1) => {
+      for (const line of lines) {
+        trackStoreEvent("add_to_cart", {
+          productSlug: line.productSlug,
+          productId: line.productId,
+          variantId: line.variantId,
+          valueCents: line.priceCents * quantity,
+          quantity,
+          metadata: {
+            itemName: line.name,
+            variantLabel: line.variantLabel,
+            isBump: line.isBump === true,
+          },
+        });
+      }
       setItems((prev) => {
         const next = [...prev];
         for (const line of lines) {

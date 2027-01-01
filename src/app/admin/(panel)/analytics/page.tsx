@@ -2,6 +2,8 @@ import { requireAdminArea } from "@/lib/admin/auth";
 import { createDbClient } from "@/lib/db/client";
 import { getPermissions } from "@/lib/admin/permissions";
 import { PageHeader, DataTable, Td, AdminSection } from "@/components/admin/page-header";
+import { createStoreServiceClient } from "@/lib/store/db";
+import { formatPrice } from "@/lib/store/format";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +17,51 @@ type ClickRow = {
   campaign: string | null;
   clicked_at: string;
 };
+
+type StoreFunnelRow = {
+  event: string;
+  product_slug: string | null;
+  value_cents: number | null;
+  session_id: string | null;
+  created_at: string;
+};
+
+async function loadStoreFunnelRows(): Promise<StoreFunnelRow[]> {
+  const storeDb = createStoreServiceClient();
+  const rows: StoreFunnelRow[] = [];
+
+  const proper = await storeDb
+    .from("store_funnel_events")
+    .select("event,product_slug,value_cents,session_id,created_at")
+    .order("created_at", { ascending: false })
+    .limit(5000);
+  if (!proper.error) {
+    rows.push(...((proper.data ?? []) as StoreFunnelRow[]));
+  }
+
+  const fallback = await storeDb
+    .from("store_kv")
+    .select("key,value")
+    .like("key", "funnel-event:%")
+    .order("key", { ascending: false })
+    .limit(5000);
+  for (const row of fallback.data ?? []) {
+    const value = row.value as Partial<StoreFunnelRow> & {
+      product_slug?: string;
+      created_at?: string;
+    };
+    if (!value?.event || !value.created_at) continue;
+    rows.push({
+      event: value.event,
+      product_slug: value.product_slug ?? null,
+      value_cents: value.value_cents ?? null,
+      session_id: value.session_id ?? null,
+      created_at: value.created_at,
+    });
+  }
+
+  return rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
 
 function inLast(days: number) {
   return new Date(Date.now() - days * 86400_000).toISOString();
@@ -52,6 +99,21 @@ export default async function AdminAnalyticsPage() {
   const totalClicks = clicksRes.count ?? events.length;
   const conversions = conversionsRes.count ?? 0;
 
+  const storeDb = createStoreServiceClient();
+  const [funnelRows, storeOrdersRes, abandonedCartsRes] = await Promise.all([
+    loadStoreFunnelRows(),
+    storeDb
+      .from("store_orders")
+      .select("status,total_cents,created_at")
+      .order("created_at", { ascending: false })
+      .limit(1000),
+    storeDb
+      .from("store_abandoned_carts")
+      .select("subtotal_cents,recovered_at,created_at")
+      .order("created_at", { ascending: false })
+      .limit(1000),
+  ]);
+
   // Lookup tables for readable labels.
   const productIds = [...new Set(events.map((e) => e.product_id).filter(Boolean))] as string[];
   const merchantIds = [...new Set(events.map((e) => e.merchant_id).filter(Boolean))] as string[];
@@ -69,6 +131,40 @@ export default async function AdminAnalyticsPage() {
   const week = inLast(7);
   const month = inLast(30);
   const countSince = (iso: string) => events.filter((e) => e.clicked_at >= iso).length;
+
+  const funnelCount = (event: string, since?: string) =>
+    funnelRows.filter((e) => e.event === event && (!since || e.created_at >= since)).length;
+  const funnelTopProducts = (limit = 6) => {
+    const counts = new Map<string, { views: number; carts: number; checkouts: number }>();
+    for (const row of funnelRows) {
+      if (!row.product_slug) continue;
+      const entry = counts.get(row.product_slug) ?? { views: 0, carts: 0, checkouts: 0 };
+      if (row.event === "view_item") entry.views += 1;
+      if (row.event === "add_to_cart") entry.carts += 1;
+      if (row.event === "begin_checkout") entry.checkouts += 1;
+      counts.set(row.product_slug, entry);
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1].views + b[1].carts + b[1].checkouts - (a[1].views + a[1].carts + a[1].checkouts))
+      .slice(0, limit);
+  };
+
+  const monthIso = inLast(30);
+  const storeOrders = (storeOrdersRes.data ?? []) as {
+    status: string;
+    total_cents: number | null;
+    created_at: string;
+  }[];
+  const orders30 = storeOrders.filter((o) => o.created_at >= monthIso);
+  const paidStatuses = new Set(["paid", "processing", "shipped", "delivered"]);
+  const paidOrders30 = orders30.filter((o) => paidStatuses.has(o.status));
+  const pendingOrders30 = orders30.filter((o) => o.status === "pending_payment");
+  const revenue30 = paidOrders30.reduce((n, o) => n + (o.total_cents ?? 0), 0);
+  const abandonedCarts30 = ((abandonedCartsRes.data ?? []) as {
+    recovered_at: string | null;
+    created_at: string;
+  }[]).filter((c) => c.created_at >= monthIso);
+  const unrecoveredCarts30 = abandonedCarts30.filter((c) => !c.recovered_at);
 
   function topBy(key: (e: ClickRow) => string | null, limit = 8) {
     const m = new Map<string, number>();
@@ -90,6 +186,12 @@ export default async function AdminAnalyticsPage() {
     });
   }
   const maxDay = Math.max(1, ...days.map((d) => d.count));
+  const weekIso = inLast(7);
+  const productViews7 = funnelCount("view_item", weekIso);
+  const addToCarts7 = funnelCount("add_to_cart", weekIso);
+  const checkoutStarts7 = funnelCount("begin_checkout", weekIso);
+  const paymentStarts7 = funnelCount("payment_start", weekIso);
+  const purchases7 = funnelCount("purchase", weekIso);
 
   const stat = (label: string, value: string) => (
     <div className="rounded-xl border border-border bg-white p-4 shadow-card">
@@ -170,6 +272,60 @@ export default async function AdminAnalyticsPage() {
               ))}
             </div>
           )}
+        </AdminSection>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <AdminSection
+          title="Store checkout funnel — last 7 days"
+          description="First-party behavioral events. Counts begin only after the funnel-tracking release; they are not backfilled."
+        >
+          <div className="grid gap-3 sm:grid-cols-5">
+            {stat("Product views", productViews7.toLocaleString())}
+            {stat("Add to cart", addToCarts7.toLocaleString())}
+            {stat("Checkout starts", checkoutStarts7.toLocaleString())}
+            {stat("Payment starts", paymentStarts7.toLocaleString())}
+            {stat("Purchases", purchases7.toLocaleString())}
+          </div>
+          <div className="mt-4 grid gap-2 text-sm text-charcoal/70 sm:grid-cols-3">
+            <p>
+              View → checkout: <strong>{productViews7 ? `${((checkoutStarts7 / productViews7) * 100).toFixed(1)}%` : "—"}</strong>
+            </p>
+            <p>
+              Checkout → payment: <strong>{checkoutStarts7 ? `${((paymentStarts7 / checkoutStarts7) * 100).toFixed(1)}%` : "—"}</strong>
+            </p>
+            <p>
+              Payment → purchase: <strong>{paymentStarts7 ? `${((purchases7 / paymentStarts7) * 100).toFixed(1)}%` : "—"}</strong>
+            </p>
+          </div>
+        </AdminSection>
+
+        <AdminSection
+          title="Store operations — last 30 days"
+          description="Operational carts and orders captured in Supabase, independent of ad-platform attribution."
+        >
+          <DataTable head={["Metric", "Value"]} empty="No store activity yet.">
+            <tr><Td>Checkout-intent carts captured</Td><Td>{abandonedCarts30.length.toLocaleString()}</Td></tr>
+            <tr><Td>Unrecovered abandoned carts</Td><Td>{unrecoveredCarts30.length.toLocaleString()}</Td></tr>
+            <tr><Td>Pending-payment orders</Td><Td>{pendingOrders30.length.toLocaleString()}</Td></tr>
+            <tr><Td>Paid / fulfilled orders</Td><Td>{paidOrders30.length.toLocaleString()}</Td></tr>
+            <tr><Td>Paid revenue</Td><Td>{formatPrice(revenue30)}</Td></tr>
+          </DataTable>
+        </AdminSection>
+      </div>
+
+      <div className="mt-6">
+        <AdminSection title="Store funnel products" description="Product-level views, cart adds, and checkout starts from first-party events.">
+          <DataTable head={["Product slug", "Views", "Cart adds", "Checkout starts"]} empty="No store funnel events recorded yet.">
+            {funnelTopProducts().map(([slug, counts]) => (
+              <tr key={slug}>
+                <Td className="font-mono text-xs">{slug}</Td>
+                <Td>{counts.views.toLocaleString()}</Td>
+                <Td>{counts.carts.toLocaleString()}</Td>
+                <Td>{counts.checkouts.toLocaleString()}</Td>
+              </tr>
+            ))}
+          </DataTable>
         </AdminSection>
       </div>
 
