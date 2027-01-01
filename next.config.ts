@@ -10,7 +10,7 @@ const isDev = process.env.NODE_ENV === "development";
 const csp = [
   "default-src 'self'",
   // Next.js injects inline bootstrap scripts; unsafe-eval only needed for dev tooling.
-  `script-src 'self' 'unsafe-inline' https://www.paypal.com https://www.sandbox.paypal.com https://utt.impactcdn.com https://www.googletagmanager.com https://www.google-analytics.com https://www.googleadservices.com${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' https://www.paypal.com https://www.sandbox.paypal.com https://utt.impactcdn.com https://www.googletagmanager.com https://www.google-analytics.com https://www.googleadservices.com https://*.doubleclick.net${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://*.supabase.co https://*.cjdropshipping.com https://www.paypalobjects.com https://www.paypal.com https://*.impact.com https://*.impactradius-event.com https://www.googletagmanager.com https://*.google-analytics.com https://*.googletagmanager.com https://*.googleadservices.com https://*.doubleclick.net https://www.google.com",
   "media-src 'self' https://*.supabase.co",

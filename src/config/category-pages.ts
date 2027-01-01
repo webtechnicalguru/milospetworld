@@ -137,4 +137,21 @@ export const categoryPageContent: Record<string, CategoryPageContent> = {
     ],
     relatedCategories: ["grooming", "toys-enrichment", "feeding"],
   },
+  "gifts-keepsakes": {
+    intro:
+      "Custom pet portraits and keepsakes are primarily for the people who love the dog, not products the dog uses. The real quality differences are artwork style, proofing, materials, production time and how clearly the merchant handles revisions.",
+    buyingConsiderations: [
+      "Check whether you receive a digital proof before production and how many revisions are included.",
+      "Use a sharp, well-lit source photo — artwork quality cannot recover detail that is not visible.",
+      "Compare materials and print method rather than relying on mockups alone.",
+      "Confirm production time separately from delivery time, especially for gifts with deadlines.",
+      "Read the custom-order return policy carefully; personalized items are often final sale.",
+    ],
+    safetyConsiderations: [
+      "Keepsakes and décor are not dog toys unless explicitly designed and tested as toys.",
+      "Avoid uploading unnecessary personal information with pet photos.",
+      "Framed items, ornaments and small decorative pieces should be kept away from chewing dogs.",
+    ],
+    relatedCategories: ["beds-comfort", "toys-enrichment", "walking-travel"],
+  },
 };

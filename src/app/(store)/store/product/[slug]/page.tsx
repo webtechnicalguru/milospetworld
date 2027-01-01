@@ -21,13 +21,7 @@ import {
   getBundleForProduct,
 } from "@/lib/store/catalogue";
 import { StoreProductCard } from "@/components/store/product-card";
-import {
-  Truck,
-  ShieldCheck,
-  RotateCcw,
-  Sparkles,
-  CheckCircle2,
-} from "lucide-react";
+import { Truck, ShieldCheck, RotateCcw, Sparkles, CheckCircle2 } from "lucide-react";
 
 export const revalidate = 3600;
 
@@ -38,7 +32,9 @@ const US_WAREHOUSE_FAST_SLUGS = new Set([
 export async function generateStaticParams() {
   try {
     const products = await listStoreProducts({ limit: 200 });
-    return products.map((product) => ({ slug: product.slug })).filter((product) => Boolean(product.slug));
+    return products
+      .map((product) => ({ slug: product.slug }))
+      .filter((product) => Boolean(product.slug));
   } catch {
     return [];
   }
@@ -50,22 +46,14 @@ async function load(slug: string) {
   return getStoreProductBySlug(slug);
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Params;
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
   const product = await load(slug);
   if (!product) return {};
-  const desc = (product.description ?? "")
-    .replace(/\s+/g, " ")
-    .slice(0, 158);
+  const desc = (product.description ?? "").replace(/\s+/g, " ").slice(0, 158);
   const baseName = product.name.split(" — ")[0] ?? product.name;
   const titleName =
-    product.name.length > 34
-      ? product.name.slice(0, 34).replace(/\s+\S*$/, "")
-      : product.name;
+    product.name.length > 34 ? product.name.slice(0, 34).replace(/\s+\S*$/, "") : product.name;
   return {
     // `absolute` bypasses the layout's "%s | Milo's Pet World Store"
     // template so long CJ names can't double-suffix past the SERP budget.
@@ -78,9 +66,7 @@ export async function generateMetadata({
       `${baseName} for dogs`,
       `${baseName} for cats`,
       `buy ${baseName} online`,
-      product.category_slug
-        ? `${product.category_slug} pet supplies`
-        : "pet supplies",
+      product.category_slug ? `${product.category_slug} pet supplies` : "pet supplies",
       "Milo's Pet World",
     ],
     alternates: {
@@ -105,9 +91,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
     listStoreReviews(product.id),
     getBundleForProduct(product),
   ]);
-  const relatedProducts = related
-    .filter((p) => p.id !== product.id)
-    .slice(0, 4);
+  const relatedProducts = related.filter((p) => p.id !== product.id).slice(0, 4);
 
   const descriptionParagraphs = (product.description ?? "")
     .split(/\n+/)
@@ -115,8 +99,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
     .filter(Boolean)
     .slice(0, 6);
 
-  const minVariant =
-    product.variants.find((v) => (v.stock ?? 1) > 0) ?? product.variants[0];
+  const minVariant = product.variants.find((v) => (v.stock ?? 1) > 0) ?? product.variants[0];
   const inStock = product.variants.some((v) => (v.stock ?? 1) > 0);
   const canonical = `https://shop.milospetworld.com/product/${product.slug}`;
   const fastUsWarehouse = US_WAREHOUSE_FAST_SLUGS.has(product.slug);
@@ -141,9 +124,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
       url: canonical,
       priceCurrency: "USD",
       price: minVariant ? (minVariant.price_cents / 100).toFixed(2) : undefined,
-      availability: inStock
-        ? "https://schema.org/InStock"
-        : "https://schema.org/OutOfStock",
+      availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
       shippingDetails: {
         "@type": "OfferShippingDetails",
@@ -175,8 +156,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
       hasMerchantReturnPolicy: {
         "@type": "MerchantReturnPolicy",
         applicableCountry: "US",
-        returnPolicyCategory:
-          "https://schema.org/MerchantReturnFiniteReturnWindow",
+        returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
         merchantReturnDays: 30,
         returnMethod: "https://schema.org/ReturnByMail",
         returnFees: "https://schema.org/FreeReturn",
@@ -259,8 +239,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
   };
 
   const conversionHighlights =
-    product.slug ===
-    "pet-harness-luxury-dog-leash-set-chest-dog-nylon-camouflage--066496"
+    product.slug === "pet-harness-luxury-dog-leash-set-chest-dog-nylon-camouflage--066496"
       ? [
           "US warehouse — delivery typically 3–5 business days after dispatch",
           "Complete harness-and-bungee-leash walking kit",
@@ -307,18 +286,31 @@ export default async function StoreProductPage({ params }: { params: Params }) {
           ]}
         />
 
-        <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-2">
-          <div>
-            <ProductGallery
-              images={product.images}
-              videos={product.videos}
-              name={product.name}
-            />
+        <div className="mt-6 flex flex-col lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
+          <div className="contents lg:block">
+            <div className="order-1">
+              <ProductGallery images={product.images} videos={product.videos} name={product.name} />
+            </div>
+
+            {descriptionParagraphs.length > 0 && (
+              <section className="order-11 mt-8 rounded-[var(--radius-card)] border border-border bg-white p-6">
+                <h2 className="text-base font-bold text-charcoal">Description</h2>
+                <div className="mt-3 grid gap-3 text-sm leading-relaxed text-muted-foreground">
+                  {descriptionParagraphs.map((p, i) => (
+                    <p key={i}>{p}</p>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <div className="order-10">
+              <SizeGuide productSlug={product.slug} />
+            </div>
           </div>
 
           {/* Buy box */}
-          <div className="lg:sticky lg:top-6 lg:self-start">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="contents lg:flex lg:flex-col lg:sticky lg:top-6 lg:self-start">
+            <div className="order-6 mt-4 flex flex-wrap items-center gap-2 lg:order-1 lg:mt-0">
               <Badge variant="honey">
                 <Sparkles className="h-3 w-3" /> Editor&apos;s pick
               </Badge>
@@ -332,16 +324,18 @@ export default async function StoreProductPage({ params }: { params: Params }) {
               ))}
             </div>
 
-            <Heading level={1} variant="title" className="mt-4">
-              {product.name}
-            </Heading>
+            <div className="order-2 mt-6 lg:mt-0">
+              <Heading level={1} variant="title" className="mt-4 lg:mt-3">
+                {product.name}
+              </Heading>
 
-            <p className="mt-2 text-sm text-muted-foreground">
-              Sold and fulfilled by Milo&apos;s Pet World · Ships to US addresses
-            </p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Sold and fulfilled by Milo&apos;s Pet World · Ships to US addresses
+              </p>
+            </div>
 
             {conversionHighlights.length > 0 && (
-              <ul className="mt-4 grid gap-2">
+              <ul className="order-5 mt-4 grid gap-2">
                 {conversionHighlights.map((highlight) => (
                   <li
                     key={highlight}
@@ -355,7 +349,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
             )}
 
             {product.rating_count > 0 && product.rating_avg != null && (
-              <a href="#reviews" className="mt-3 inline-flex items-center gap-2">
+              <a href="#reviews" className="order-3 mt-3 inline-flex items-center gap-2">
                 <StarRating value={Number(product.rating_avg)} size="md" showValue />
                 <span className="text-sm text-muted-foreground underline-offset-2 hover:underline">
                   {product.rating_count} review{product.rating_count === 1 ? "" : "s"}
@@ -364,7 +358,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
             )}
 
             {/* Buy box — card-wrapped so right-column sections align */}
-            <div className="mt-5 rounded-[var(--radius-card)] border-2 border-primary/15 bg-white p-5 shadow-sm">
+            <div className="order-4 mt-5 rounded-[var(--radius-card)] border-2 border-primary/15 bg-white p-5 shadow-sm">
               <AddToCart
                 productId={product.id}
                 productSlug={product.slug}
@@ -383,10 +377,8 @@ export default async function StoreProductPage({ params }: { params: Params }) {
               />
             </div>
 
-            <SizeGuide productSlug={product.slug} />
-
             {/* Milo's verdict */}
-            <div className="mt-5 flex gap-3 rounded-[var(--radius-card)] border border-primary/20 bg-primary-soft/50 p-4">
+            <div className="order-8 mt-5 flex gap-3 rounded-[var(--radius-card)] border border-primary/20 bg-primary-soft/50 p-4">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-white">
                 <PawIcon className="h-5 w-5" />
               </span>
@@ -407,7 +399,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
 
             {/* Bundle offer */}
             {bundle && (
-              <div className="mt-5">
+              <div className="order-9 mt-5">
                 <BundleCard
                   product={product}
                   partner={bundle.partner}
@@ -418,7 +410,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
             )}
 
             {/* Trust row */}
-            <div className="mt-6 grid grid-cols-3 gap-3 rounded-[var(--radius-card)] border border-border bg-white p-4">
+            <div className="order-7 mt-6 grid grid-cols-3 gap-3 rounded-[var(--radius-card)] border border-border bg-white p-4">
               {[
                 {
                   icon: Truck,
@@ -433,20 +425,8 @@ export default async function StoreProductPage({ params }: { params: Params }) {
                 </div>
               ))}
             </div>
-
           </div>
         </div>
-
-        {descriptionParagraphs.length > 0 && (
-          <section className="mt-8 rounded-[var(--radius-card)] border border-border bg-white p-6">
-            <h2 className="text-base font-bold text-charcoal">Description</h2>
-            <div className="mt-3 grid gap-3 text-sm leading-relaxed text-muted-foreground lg:grid-cols-2">
-              {descriptionParagraphs.map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
-            </div>
-          </section>
-        )}
 
         {/* Detail sections — 2-col grid, equal-height cards, no accordions */}
         <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -475,9 +455,7 @@ export default async function StoreProductPage({ params }: { params: Params }) {
               className="rounded-[var(--radius-card)] border border-border bg-white p-6"
             >
               <h2 className="text-base font-bold text-charcoal">{f.q}</h2>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                {f.a}
-              </p>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
             </section>
           ))}
         </div>

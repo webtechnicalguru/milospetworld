@@ -38,8 +38,7 @@ export function AddToCart({
   const { addItem } = useCart();
   const { coupon } = useStoreCoupon();
   const [variantId, setVariantIdState] = useState(
-    () =>
-      variants.find((v) => (v.stock ?? 1) > 0)?.id ?? variants[0]?.id ?? "",
+    () => variants.find((v) => (v.stock ?? 1) > 0)?.id ?? variants[0]?.id ?? "",
   );
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
@@ -50,9 +49,7 @@ export function AddToCart({
     setVariantIdState(id);
     const v = variants.find((x) => x.id === id);
     if (typeof window !== "undefined") {
-      window.dispatchEvent(
-        new CustomEvent("mpw-variant-image", { detail: v?.imageUrl ?? null }),
-      );
+      window.dispatchEvent(new CustomEvent("mpw-variant-image", { detail: v?.imageUrl ?? null }));
       if (v) {
         window.dispatchEvent(
           new CustomEvent("mpw-variant-selected", {
@@ -88,9 +85,7 @@ export function AddToCart({
   }, [showAddedModal]);
 
   // Group options into selectable dimensions when variants expose them.
-  const optionKeys = Array.from(
-    new Set(variants.flatMap((v) => Object.keys(v.options ?? {}))),
-  );
+  const optionKeys = Array.from(new Set(variants.flatMap((v) => Object.keys(v.options ?? {}))));
 
   /**
    * Select one option while preserving the shopper's other dimensions. The
@@ -102,9 +97,7 @@ export function AddToCart({
     for (const k of optionKeys) wanted[k] = variant?.options?.[k];
     wanted[key] = choice;
 
-    const exact = variants.find((v) =>
-      optionKeys.every((k) => v.options?.[k] === wanted[k]),
-    );
+    const exact = variants.find((v) => optionKeys.every((k) => v.options?.[k] === wanted[k]));
     if (exact) {
       setVariantId(exact.id);
       return;
@@ -150,15 +143,43 @@ export function AddToCart({
 
   return (
     <div className="space-y-4">
+      <div>
+        {variant && coupon && couponUnitDiscountCents > 0 ? (
+          <>
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <p className="text-3xl font-black tracking-tight text-primary">
+                {formatPrice(couponUnitPriceCents)}
+              </p>
+              <p className="text-sm font-medium text-muted-foreground line-through">
+                {formatPrice(variant.priceCents)}
+              </p>
+            </div>
+            <p className="mt-1 inline-flex rounded-full bg-primary-soft px-2 py-0.5 text-xs font-bold text-primary">
+              {coupon.code} applied — save {formatPrice(couponUnitDiscountCents)}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-2xl font-bold text-charcoal">
+              {variant ? formatPrice(variant.priceCents) : "—"}
+            </p>
+            {variant?.compareAtCents && variant.compareAtCents > variant.priceCents && (
+              <p className="text-sm text-muted-foreground">
+                <span className="line-through">{formatPrice(variant.compareAtCents)}</span>
+                <span className="ml-1.5 font-semibold text-honey">
+                  Save {Math.round((1 - variant.priceCents / variant.compareAtCents) * 100)}%
+                </span>
+              </p>
+            )}
+          </>
+        )}
+      </div>
+
       {optionKeys.length > 0 && (
         <div className="space-y-3">
           {optionKeys.map((key) => {
             const choices = Array.from(
-              new Set(
-                variants
-                  .map((v) => v.options?.[key])
-                  .filter((x): x is string => Boolean(x)),
-              ),
+              new Set(variants.map((v) => v.options?.[key]).filter((x): x is string => Boolean(x))),
             );
             if (choices.length <= 1) return null;
 
@@ -193,9 +214,7 @@ export function AddToCart({
 
             return (
               <div key={key}>
-                <p className="mb-1.5 text-sm font-semibold capitalize text-charcoal">
-                  {key}
-                </p>
+                <p className="mb-1.5 text-sm font-semibold capitalize text-charcoal">{key}</p>
                 <div className="flex flex-wrap gap-2">
                   {choices.map((choice) => {
                     const available = choiceAvailable(key, choice);
@@ -224,7 +243,8 @@ export function AddToCart({
         </div>
       )}
 
-      {variants.length > 1 && optionKeys.length === 0 &&
+      {variants.length > 1 &&
+        optionKeys.length === 0 &&
         (variants.length > 4 ? (
           <div>
             <label
@@ -295,47 +315,10 @@ export function AddToCart({
             +
           </button>
         </div>
-
-        <div>
-          {variant && coupon && couponUnitDiscountCents > 0 ? (
-            <>
-              <div className="flex flex-wrap items-baseline gap-x-2">
-                <p className="text-3xl font-black tracking-tight text-primary">
-                  {formatPrice(couponUnitPriceCents)}
-                </p>
-                <p className="text-sm font-medium text-muted-foreground line-through">
-                  {formatPrice(variant.priceCents)}
-                </p>
-              </div>
-              <p className="mt-1 inline-flex rounded-full bg-primary-soft px-2 py-0.5 text-xs font-bold text-primary">
-                {coupon.code} applied — save {formatPrice(couponUnitDiscountCents)}
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="text-2xl font-bold text-charcoal">
-                {variant ? formatPrice(variant.priceCents) : "—"}
-              </p>
-              {variant?.compareAtCents && variant.compareAtCents > variant.priceCents && (
-                <p className="text-sm text-muted-foreground">
-                  <span className="line-through">{formatPrice(variant.compareAtCents)}</span>
-                  <span className="ml-1.5 font-semibold text-honey">
-                    Save {Math.round((1 - variant.priceCents / variant.compareAtCents) * 100)}%
-                  </span>
-                </p>
-              )}
-            </>
-          )}
-        </div>
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Button
-          size="lg"
-          className="flex-1"
-          disabled={!variant || outOfStock}
-          onClick={handleAdd}
-        >
+        <Button size="lg" className="flex-1" disabled={!variant || outOfStock} onClick={handleAdd}>
           {outOfStock ? "Out of stock" : added ? "Added to cart ✓" : "Add to cart"}
         </Button>
         <Button
@@ -368,8 +351,7 @@ export function AddToCart({
             In stock — ready to ship
           </p>
           <p className="text-xs text-muted-foreground">
-            {productSlug ===
-            "pet-harness-luxury-dog-leash-set-chest-dog-nylon-camouflage--066496"
+            {productSlug === "pet-harness-luxury-dog-leash-set-chest-dog-nylon-camouflage--066496"
               ? "US warehouse · typically 3–5 business days after dispatch"
               : "Ships in 7–12 business days"}{" "}
             · Free US shipping · 30-day returns
