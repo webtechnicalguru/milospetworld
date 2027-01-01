@@ -511,6 +511,15 @@ export const GUIDE_CONTEXT: Record<
       { slug: "online-dog-training-programs-compared", title: "Online Dog Training Programs Compared", type: "compare" },
     ],
   },
+  "puppy-socialization-before-vaccinations": {
+    categorySlug: "training",
+    categoryName: "Training",
+    related: [
+      { slug: "essential-puppy-supplies-new-dog-owners", title: "Essential Puppy Supplies for New Dog Owners" },
+      { slug: "best-online-puppy-training-programs", title: "Best Online Puppy Training Programs" },
+      { slug: "reading-dog-body-language", title: "Reading Dog Body Language: A Practical Guide" },
+    ],
+  },
 
   // ---- Comparisons (money pages) ----
   "best-fetch-toys-compared": {

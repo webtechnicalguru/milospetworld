@@ -45,6 +45,7 @@ const illustratedGuides = new Set([
   "keeping-dogs-cool-in-summer-heat",
   "online-vs-in-person-dog-training",
   "positive-reinforcement-vs-dominance-training",
+  "puppy-socialization-before-vaccinations",
   "reactive-dog-training-online",
   "reading-dog-body-language",
   "safe-chews-for-aggressive-chewers",
