@@ -103,7 +103,7 @@ export function MobileBuyBar({
               setAdded(true);
             }}
           >
-            Add to cart
+            Add to Cart
           </button>
         )}
       </div>

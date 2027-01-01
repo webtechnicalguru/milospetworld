@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ShoppingCart, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/store/format";
 import { calculateCouponDiscountCents } from "@/lib/store/discounts";
@@ -365,14 +366,20 @@ export function AddToCart({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Button size="lg" className="flex-1" disabled={!variant || outOfStock} onClick={handleAdd}>
-          {outOfStock ? "Out of stock" : added ? "Added to cart ✓" : "Add to cart"}
+      <div className="flex flex-col gap-2.5 sm:flex-row">
+        <Button
+          size="lg"
+          className="w-full font-bold shadow-md sm:flex-1"
+          disabled={!variant || outOfStock}
+          onClick={handleAdd}
+        >
+          <ShoppingCart className="h-5 w-5" aria-hidden />
+          {outOfStock ? "Out of Stock" : added ? "Added to Cart ✓" : "Add to Cart"}
         </Button>
         <Button
           size="lg"
           variant="honey"
-          className="flex-1"
+          className="w-full font-bold shadow-md sm:flex-1"
           disabled={!variant || outOfStock}
           onClick={() => {
             if (variant) {
@@ -389,7 +396,8 @@ export function AddToCart({
             router.push("/store/checkout");
           }}
         >
-          Buy now
+          <Zap className="h-5 w-5" aria-hidden />
+          Buy Now
         </Button>
       </div>
       {!outOfStock && (
