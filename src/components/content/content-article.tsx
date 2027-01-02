@@ -13,11 +13,15 @@ export function slugifyHeading(text: string): string {
     .slice(0, 80);
 }
 
+function normalizeMarkdownLines(markdown: string): string {
+  return markdown.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+}
+
 /** Extracts h2/h3 headings for the table of contents. */
 export function extractToc(markdown: string): { id: string; text: string; level: number }[] {
   const seen = new Map<string, number>();
   const out: { id: string; text: string; level: number }[] = [];
-  for (const line of markdown.split("\n")) {
+  for (const line of normalizeMarkdownLines(markdown).split("\n")) {
     const m = line.match(/^(#{2,3})\s+(.+)$/);
     if (!m) continue;
     const raw = m[2]!.replace(/\*\*|\*/g, "").trim();
@@ -34,7 +38,7 @@ export function extractToc(markdown: string): { id: string; text: string; level:
  * structured text (no raw HTML) until a full renderer is adopted.
  */
 export function renderMarkdownBlocks(markdown: string) {
-  const blocks = markdown.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+  const blocks = normalizeMarkdownLines(markdown).split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
   return blocks.map((block, i) => {
     const lines = block.split("\n");
     if (isMarkdownTable(lines)) {
