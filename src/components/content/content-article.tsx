@@ -37,6 +37,36 @@ export function renderMarkdownBlocks(markdown: string) {
   const blocks = markdown.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
   return blocks.map((block, i) => {
     const lines = block.split("\n");
+    if (isMarkdownTable(lines)) {
+      const headers = splitTableRow(lines[0]!);
+      const rows = lines.slice(2).map(splitTableRow);
+      return (
+        <div key={i} className="mt-6 overflow-x-auto rounded-[var(--radius-card)] border border-border">
+          <table className="w-full min-w-[680px] border-collapse bg-white text-sm">
+            <thead>
+              <tr className="border-b border-border bg-soft-green text-left">
+                {headers.map((header, j) => (
+                  <th key={j} scope="col" className="px-4 py-3 align-top font-bold text-charcoal">
+                    {inline(header)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, rowIndex) => (
+                <tr key={rowIndex} className="border-b border-border last:border-0">
+                  {headers.map((_, cellIndex) => (
+                    <td key={cellIndex} className="px-4 py-3 align-top leading-relaxed text-muted-foreground">
+                      {inline(row[cellIndex] ?? "")}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
     if (lines.every((l) => /^#{1,4}\s+/.test(l))) {
       return lines.map((l, j) => {
         const level = Math.min(l.match(/^#+/)![0].length + 1, 4) as 2 | 3 | 4;
@@ -79,6 +109,21 @@ export function renderMarkdownBlocks(markdown: string) {
       </p>
     );
   });
+}
+
+function splitTableRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((cell) => cell.trim());
+}
+
+function isMarkdownTable(lines: string[]): boolean {
+  if (lines.length < 3 || !lines.every((line) => line.trim().startsWith("|"))) return false;
+  const separator = splitTableRow(lines[1] ?? "");
+  return separator.length > 1 && separator.every((cell) => /^:?-{3,}:?$/.test(cell));
 }
 
 /** Minimal inline markdown: [links](url), **bold** and *italic* — text is escaped by JSX. */
